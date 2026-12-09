@@ -1,0 +1,65 @@
+diff --git a/src/scenarios/search/search-dashboard-screen.tsx b/src/scenarios/search/search-dashboard-screen.tsx
+index e338d91..00ee8df 100644
+--- a/src/scenarios/search/search-dashboard-screen.tsx
++++ b/src/scenarios/search/search-dashboard-screen.tsx
+@@ -1,4 +1,4 @@
+-import { useEffect, useState } from "react";
++import { useDeferredValue, useEffect, useState, useTransition } from "react";
+ import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+ 
+ import { ThreadIndicators } from "@/components/thread-indicators";
+@@ -21,15 +21,18 @@ export default function SearchScreen() {
+     const [density, setDensity] = useState<Density>("comfortable");
+     const [selection, setSelection] = useState<number | null>(null);
+     const [tab, setTab] = useState<Tab>("results");
++    const [isFilterPending, startFilterTransition] = useTransition();
++    const deferredQuery = useDeferredValue(query);
+ 
+     useEffect(() => {
+         fetchSearchIndex().then((index) => setItems(index.items));
+     }, []);
+ 
+-    const results = filterAndSort(items, query, filters);
++    const results = filterAndSort(items, deferredQuery, filters);
+ 
+-    const searchResults = { items, results, query };
++    const searchResults = { items, results, query: deferredQuery };
+     const displaySettings = { density, setDensity };
++    const isUpdating = isFilterPending || query !== deferredQuery;
+ 
+     if (items.length === 0) {
+         return <ActivityIndicator style={styles.loading} testID="search-loading" />;
+@@ -44,9 +47,21 @@ export default function SearchScreen() {
+                         <SearchBar query={query} onQueryChange={setQuery} />
+                         <LiveUpdates />
+                     </View>
+-                    <FacetBar filters={filters} onFiltersChange={setFilters} />
++                    <FacetBar
++                        filters={filters}
++                        onFiltersChange={(next) => startFilterTransition(() => setFilters(next))}
++                    />
+                     <DensityToggle />
+                     <SummaryStrip results={results} density={density} />
++                    <Text
++                        style={[
++                            styles.muted,
++                            isUpdating && { color: "#C2410C", fontWeight: "700" },
++                        ]}
++                        testID="search-pending"
++                    >
++                        {isUpdating ? "Updating…" : " "}
++                    </Text>
+                     <View style={styles.tabs}>
+                         {(["results", "facets"] as const).map((key) => (
+                             <Pressable
+@@ -66,7 +81,9 @@ export default function SearchScreen() {
+                         ))}
+                     </View>
+                     {tab === "results" && (
+-                        <ResultsList selection={selection} onSelect={setSelection} />
++                        <View style={{ opacity: isUpdating ? 0.5 : 1 }}>
++                            <ResultsList selection={selection} onSelect={setSelection} />
++                        </View>
+                     )}
+                     {tab === "facets" && <FacetPanel />}
+                 </ScrollView>

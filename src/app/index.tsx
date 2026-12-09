@@ -6,8 +6,8 @@ type Entry = { defect: DefectId; screen: string; href: Href };
 type WorkshopModule = { number: number; title: string; entries: Entry[] };
 
 const DEFECTS = {
-    D3: "Shared Context re-rendering all rows",
-    D4: "React Compiler bailout & useEffect state loop",
+    D3: "Slow search & filter",
+    D4: "Search summary updates",
 };
 
 const MODULE_COLORS: Record<number, string> = {
@@ -76,8 +76,6 @@ export default function LauncherScreen() {
                                         testID={testID}
                                     >
                                         <Text style={styles.cardTitle}>
-                                            <Text style={{ color: accent }}>{entry.defect}</Text>
-                                            {"  "}
                                             {DEFECTS[entry.defect]}
                                         </Text>
                                         <Text style={styles.cardDetail}>{entry.screen}</Text>
@@ -105,11 +103,7 @@ export default function LauncherScreen() {
                                     ]}
                                     testID={testID}
                                 >
-                                    <Text style={styles.cardTitle}>
-                                        <Text style={{ color: accent }}>{entry.defect}</Text>
-                                        {"  "}
-                                        {DEFECTS[entry.defect]}
-                                    </Text>
+                                    <Text style={styles.cardTitle}>{DEFECTS[entry.defect]}</Text>
                                     <Text style={styles.cardDetail}>{entry.screen}</Text>
                                 </Pressable>
                             );

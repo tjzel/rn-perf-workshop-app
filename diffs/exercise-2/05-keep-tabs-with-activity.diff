@@ -1,0 +1,28 @@
+diff --git a/src/scenarios/search/search-dashboard-screen.tsx b/src/scenarios/search/search-dashboard-screen.tsx
+index 00ee8df..8a2732a 100644
+--- a/src/scenarios/search/search-dashboard-screen.tsx
++++ b/src/scenarios/search/search-dashboard-screen.tsx
+@@ -1,4 +1,4 @@
+-import { useDeferredValue, useEffect, useState, useTransition } from "react";
++import { Activity, useDeferredValue, useEffect, useState, useTransition } from "react";
+ import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+ 
+ import { ThreadIndicators } from "@/components/thread-indicators";
+@@ -80,12 +80,14 @@ export default function SearchScreen() {
+                             </Pressable>
+                         ))}
+                     </View>
+-                    {tab === "results" && (
++                    <Activity mode={tab === "results" ? "visible" : "hidden"}>
+                         <View style={{ opacity: isUpdating ? 0.5 : 1 }}>
+                             <ResultsList selection={selection} onSelect={setSelection} />
+                         </View>
+-                    )}
+-                    {tab === "facets" && <FacetPanel />}
++                    </Activity>
++                    <Activity mode={tab === "facets" ? "visible" : "hidden"}>
++                        <FacetPanel />
++                    </Activity>
+                 </ScrollView>
+             </DisplaySettingsContext.Provider>
+         </SearchResultsContext.Provider>

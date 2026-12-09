@@ -1,0 +1,69 @@
+diff --git a/src/scenarios/search/dashboard-context.tsx b/src/scenarios/search/dashboard-context.tsx
+index 27f7f5a..3a176fc 100644
+--- a/src/scenarios/search/dashboard-context.tsx
++++ b/src/scenarios/search/dashboard-context.tsx
+@@ -14,7 +14,6 @@ export type DashboardState = {
+     setDensity: (density: Density) => void;
+     selection: number | null;
+     setSelection: (id: number | null) => void;
+-    liveCount: number;
+ };
+ 
+ export const DashboardContext = createContext<DashboardState | null>(null);
+diff --git a/src/scenarios/search/search-dashboard-screen.tsx b/src/scenarios/search/search-dashboard-screen.tsx
+index c10714d..6b621ff 100644
+--- a/src/scenarios/search/search-dashboard-screen.tsx
++++ b/src/scenarios/search/search-dashboard-screen.tsx
+@@ -21,17 +21,11 @@ export default function SearchScreen() {
+     const [density, setDensity] = useState<Density>("comfortable");
+     const [selection, setSelection] = useState<number | null>(null);
+     const [tab, setTab] = useState<Tab>("results");
+-    const [liveCount, setLiveCount] = useState(0);
+ 
+     useEffect(() => {
+         fetchSearchIndex().then((index) => setItems(index.items));
+     }, []);
+ 
+-    useEffect(() => {
+-        const interval = setInterval(() => setLiveCount((value) => value + 1), 1000);
+-        return () => clearInterval(interval);
+-    }, []);
+-
+     const results = filterAndSort(items, query, filters);
+ 
+     const value = {
+@@ -45,7 +39,6 @@ export default function SearchScreen() {
+         setDensity,
+         selection,
+         setSelection,
+-        liveCount,
+     };
+ 
+     if (items.length === 0) {
+@@ -58,7 +51,7 @@ export default function SearchScreen() {
+                 <ThreadIndicators />
+                 <View style={styles.searchHeader}>
+                     <SearchBar />
+-                    <Text style={styles.liveUpdates}>Live updates: {liveCount}</Text>
++                    <LiveUpdates />
+                 </View>
+                 <FacetBar />
+                 <DensityToggle />
+@@ -88,6 +81,17 @@ export default function SearchScreen() {
+     );
+ }
+ 
++function LiveUpdates() {
++    const [liveCount, setLiveCount] = useState(0);
++
++    useEffect(() => {
++        const interval = setInterval(() => setLiveCount((value) => value + 1), 1000);
++        return () => clearInterval(interval);
++    }, []);
++
++    return <Text style={styles.liveUpdates}>Live updates: {liveCount}</Text>;
++}
++
+ function filterAndSort(items: Product[], query: string, filters: Filters) {
+     const needle = query.trim().toLowerCase();
+     const matched: Product[] = [];
