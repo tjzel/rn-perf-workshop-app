@@ -48,8 +48,8 @@ Module 4 already includes two E2E files in `.argent/e2e/`:
 - **Setup (`.argent/e2e/m4-search-open.yaml`):** Launches the app, taps **Slow search & filter**
   (`Live Search & Filter`), and waits until the search box is visible.
 - **Interactions (`.argent/e2e/m4-search-interactions.yaml`):** Types `"kit"` into the search box,
-  presses Enter, toggles the **Kitchen** filter chip, switches from the **facets** tab back to the
-  **results** tab, and taps the density toggle button (**comfortable** / **compact**) twice.
+  presses Enter, toggles the **Kitchen** filter chip, switches from the **categories** tab back to
+  the **results** tab, and taps the density toggle button (**comfortable** / **compact**) twice.
 
 Run both files once to verify they pass:
 
@@ -90,8 +90,8 @@ argent e2e run m4-search-interactions --device "$ARGENT_UDID"
     - Ignore the top summary header `React Compiler: ✗` if Argent prints it. Look at the
       per-component `[React Compiler]` tags in the report and `Memo ✨` badges in React Native
       DevTools' **Components** panel.
-    - `SearchScreen`, `SearchBar`, `FacetBar`, `DensityToggle`, `ResultsList`, and `ResultRow` are
-      already compiled (`[React Compiler]`).
+    - `SearchScreen`, `SearchBar`, `CategoryBar`, `DensityToggle`, `ResultsList`, and `ResultRow`
+      are already compiled (`[React Compiler]`).
     - **`SummaryStrip` is the only dashboard component missing `[React Compiler]` and `Memo ✨`**
       (compiler bailout).
 2. **Run drill-down queries** (use a hot commit index from the report above; compiled component
@@ -122,7 +122,7 @@ argent e2e run m4-search-interactions --device "$ARGENT_UDID"
           every `ResultRow` re-rendered because of `Context`.
     - **Keystroke and filter commits:** Look in **Slow React Batches** in `m4-baseline-react.md` for
       the early `🔴` commits (`SearchScreen` with high `self` time — often 100–250 ms — plus
-      `ResultsList`, `ResultRow ×300`, `SearchBar`, `FacetBar`, and `DensityToggle` re-rendering
+      `ResultsList`, `ResultRow ×300`, `SearchBar`, `CategoryBar`, and `DensityToggle` re-rendering
       with `context changed` / `parent re-render`). Check **CPU during this commit** right below
       (and `profiler-cpu-query --mode component_cpu`) for `stringPrototypeNormalize` /
       `regExpPrototypeSymbolSplit` from `filterAndSort`, and check the JS thread (`mqt_v_js` on
@@ -132,8 +132,8 @@ argent e2e run m4-search-interactions --device "$ARGENT_UDID"
       for the small `🔵 (margin)` commit (~1 ms) immediately after each keystroke, filter, or
       density `🔴` commit — it lists `SummaryStrip` with reason `state: useState` from its
       derived-state `useEffect`.
-    - **Tab return (`facets` → `results`):** Look in **Slow React Batches** in
-      `m4-baseline-react.md` for the large `🔴` commit right after the short `🟡` `FacetPanel`
+    - **Tab return (`categories` → `results`):** Look in **Slow React Batches** in
+      `m4-baseline-react.md` for the large `🔴` commit right after the short `🟡` `CategoriesPanel`
       (`(mount)`) commit: `ResultsList` and `ResultRow ×300` both show `(mount)` because
       `ResultsList` unmounted when leaving the tab and mounts all 300 rows again from scratch. You
       can also confirm the `Mounts` column in `renders.md` and inspect the full tree with
@@ -150,13 +150,13 @@ argent e2e run m4-search-interactions --device "$ARGENT_UDID"
 
 ## What to Verify
 
-- [ ] In the React report and DevTools (**Components**), `SearchScreen`, `SearchBar`, `FacetBar`,
+- [ ] In the React report and DevTools (**Components**), `SearchScreen`, `SearchBar`, `CategoryBar`,
       `DensityToggle`, `ResultsList`, and `ResultRow` show `[React Compiler]` / `Memo ✨`, while
       `SummaryStrip` is missing both.
 - [ ] Commit queries confirm the baseline problems:
     - `ResultRow` re-renders across the list with `context changed`
     - Trailing `SummaryStrip` commits (`state: useState`) follow keystrokes
-    - Switching `facets` → `results` causes a large remount commit
+    - Switching `categories` → `results` causes a large remount commit
 - [ ] Console logs show one extra `[analytics] search_summary` event per density tap (two for the
       two taps).
 - [ ] Your baseline React and Native sessions appear in `profiler-load --mode list` for Exercise 2.

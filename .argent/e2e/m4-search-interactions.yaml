@@ -3,10 +3,10 @@ requires:
   platform:
     - ios
     - android
-executionPrerequisite: Live Search & Filter (/search) is open with an empty query, no facets selected, the results tab active and comfortable density
+executionPrerequisite: Live Search & Filter (/search) is open with an empty query, no categories selected, the results tab active and comfortable density
 steps:
   - await: { visible: { id: search-input }, timeout: 30000 }
-  - echo: "Type a query. Baseline: every keystroke re-renders all 300 ResultRows and runs filterAndSort"
+  - echo: "Type a query. Baseline: every keystroke re-renders all 300 ResultRows"
   - tap: { id: search-input }
   - tool: keyboard
     args:
@@ -17,11 +17,11 @@ steps:
   - tool: keyboard
     args:
       key: enter
-  - echo: Toggle the Kitchen facet (filter update)
-  - tap: { id: facet-Kitchen }
-  - await: { visible: { id: search-tab-facets }, timeout: 10000 }
-  - echo: Switch to the facets tab, then back to results (baseline unmounts and remounts the 300 rows)
-  - tap: { id: search-tab-facets }
+  - echo: Toggle the Kitchen category filter
+  - tap: { id: category-Kitchen }
+  - await: { visible: { id: search-tab-categories }, timeout: 10000 }
+  - echo: Switch to the categories tab, then back to results (baseline unmounts and remounts the 300 rows)
+  - tap: { id: search-tab-categories }
   - await: { visible: { text: "Kitchen: 688" }, timeout: 10000 }
   - tap: { id: search-tab-results }
   - await: { visible: { id: search-result-1238 }, timeout: 10000 }

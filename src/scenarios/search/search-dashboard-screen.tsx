@@ -5,7 +5,12 @@ import { ThreadIndicators } from "@/components/thread-indicators";
 import { fetchSearchIndex, type Product } from "@/lib/api";
 import { DisplaySettingsContext, SearchResultsContext } from "@/scenarios/search/dashboard-context";
 import { ResultsList } from "@/scenarios/search/results-list";
-import { DensityToggle, FacetBar, FacetPanel, SearchBar } from "@/scenarios/search/search-controls";
+import {
+    CategoriesPanel,
+    CategoryBar,
+    DensityToggle,
+    SearchBar,
+} from "@/scenarios/search/search-controls";
 import {
     type Density,
     type Filters,
@@ -47,7 +52,7 @@ export default function SearchScreen() {
                         <SearchBar query={query} onQueryChange={setQuery} />
                         <LiveUpdates />
                     </View>
-                    <FacetBar
+                    <CategoryBar
                         filters={filters}
                         onFiltersChange={(next) => startFilterTransition(() => setFilters(next))}
                     />
@@ -63,7 +68,7 @@ export default function SearchScreen() {
                         {isUpdating ? "Updating…" : " "}
                     </Text>
                     <View style={styles.tabs}>
-                        {(["results", "facets"] as const).map((key) => (
+                        {(["results", "categories"] as const).map((key) => (
                             <Pressable
                                 key={key}
                                 testID={`search-tab-${key}`}
@@ -85,8 +90,8 @@ export default function SearchScreen() {
                             <ResultsList selection={selection} onSelect={setSelection} />
                         </View>
                     </Activity>
-                    <Activity mode={tab === "facets" ? "visible" : "hidden"}>
-                        <FacetPanel />
+                    <Activity mode={tab === "categories" ? "visible" : "hidden"}>
+                        <CategoriesPanel />
                     </Activity>
                 </ScrollView>
             </DisplaySettingsContext.Provider>

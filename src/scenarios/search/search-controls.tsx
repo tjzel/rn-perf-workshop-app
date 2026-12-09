@@ -30,7 +30,7 @@ export function SearchBar({
     );
 }
 
-export function FacetBar({
+export function CategoryBar({
     filters,
     onFiltersChange,
 }: {
@@ -44,7 +44,7 @@ export function FacetBar({
                 return (
                     <Pressable
                         key={category}
-                        testID={`facet-${category}`}
+                        testID={`category-${category}`}
                         onPress={() =>
                             onFiltersChange({
                                 categories: active
@@ -81,14 +81,14 @@ export function DensityToggle() {
     );
 }
 
-export function FacetPanel() {
+export function CategoriesPanel() {
     const { results } = useSearchResults();
     const counts = CATEGORIES.map((category) => ({
         category,
         count: results.filter((item) => item.category === category).length,
     }));
     return (
-        <View testID="search-facets">
+        <View testID="search-categories">
             {counts.map((entry) => (
                 <Text key={entry.category}>
                     {entry.category}: {entry.count}
