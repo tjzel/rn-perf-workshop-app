@@ -1,8 +1,8 @@
-# Module 5 — Exercise 1: Fix List Images, View Flattening, and Benchmark Lists on `/catalog` (D2)
+# Module 5 — Exercise 1: Fix List Images, View Flattening, and Benchmark Lists on `/catalog`
 
-Fix image decoding and broken Fabric View Flattening in
-`src/scenarios/catalog/catalog-feed-screen.tsx` first, then benchmark at least two list setups on
-the exact same Argent fast-scroll E2E test.
+Fix image decoding and broken Fabric View Flattening one by one. Then benchmark at least two list
+setups on the exact same Argent fast-scroll E2E test — measuring **scroll performance** (dropped
+frames, Main-thread hitches, JS render time, and blank cells) as well as **memory**.
 
 ## Setup
 
@@ -28,7 +28,7 @@ the exact same Argent fast-scroll E2E test.
     your coding agent.
 
 4. In the app, tap **Catalog scrolling & images** (`Catalog Feed`) to see the screen, and open
-   `src/scenarios/catalog/catalog-feed-screen.tsx`.
+   [`src/scenarios/catalog/catalog-feed-screen.tsx`](./src/scenarios/catalog/catalog-feed-screen.tsx).
 
 ## Steps
 
@@ -53,8 +53,8 @@ the exact same Argent fast-scroll E2E test.
     argent e2e run m5-catalog-scroll --device "$ARGENT_UDID"
     ```
 
-3. Record a **separate screen video** (do not record video during profiling) to see baseline blank
-   cells and stutter:
+3. Record a **separate screen video** to judge baseline scroll smoothness, stutter, and blank cells
+   visually:
 
     ```bash
     argent e2e run m5-catalog-open --device "$ARGENT_UDID"
@@ -63,9 +63,10 @@ the exact same Argent fast-scroll E2E test.
     argent run screen-recording-stop
     ```
 
-    Open the MP4 path printed by `screen-recording-stop` and watch the scroll.
+    Open the MP4 path printed by `screen-recording-stop` and watch how smoothly the list scrolls and
+    whether blank areas flash during fast flings.
 
-4. Run a **separate React + Native profile** (video off, stop React **first**, then Native):
+4. Run a **separate React + Native profile** to measure baseline scroll performance:
 
     ```bash
     argent e2e run m5-catalog-open --device "$ARGENT_UDID"
@@ -74,17 +75,24 @@ the exact same Argent fast-scroll E2E test.
     argent e2e run m5-catalog-scroll --device "$ARGENT_UDID"
     argent run react-profiler-stop
     argent run native-profiler-stop
-    argent run react-profiler-analyze --project_root "$PWD" | tee >(jq -r .report > d2-baseline-react.md) | jq 'del(.report)'
-    argent run native-profiler-analyze | tee >(jq -r .report > d2-baseline-native.md) | jq 'del(.report)'
-    argent run profiler-combined-report > d2-baseline-combined.md
+    argent run react-profiler-analyze --project_root "$PWD" | tee >(jq -r .report > catalog-baseline-react.md) | jq 'del(.report)'
+    argent run native-profiler-analyze | tee >(jq -r .report > catalog-baseline-native.md) | jq 'del(.report)'
+    argent run profiler-combined-report > catalog-baseline-combined.md
+    argent run profiler-commit-query --mode render_counts > catalog-baseline-renders.md
     ```
 
-    Open `d2-baseline-react.md`, `d2-baseline-native.md`, and `d2-baseline-combined.md` (or the
-    `"reportFile"` paths printed without `jq`) in your editor to check `react_render_ms`, hot
-    commits, and Main-thread hangs. Open `"traceFile"` from `native-profiler-stop` in Xcode
-    Instruments (`open <traceFile>`) or [ui.perfetto.dev](https://ui.perfetto.dev) to inspect the
-    raw native trace (see `README.md` for all viewers). The sessions also stay saved on disk for
-    `profiler-load`.
+    Open `catalog-baseline-react.md`, `catalog-baseline-native.md`, `catalog-baseline-combined.md`,
+    and `catalog-baseline-renders.md` to record your baseline scroll metrics:
+    - **Native scroll smoothness:** Main-thread hangs and janky/dropped frames in
+      `catalog-baseline-native.md` (and open `"traceFile"` in Xcode Instruments /
+      [ui.perfetto.dev](https://ui.perfetto.dev) to inspect frame hitches and Main-thread stalls).
+    - **JS scroll render cost:** `react_render_ms`, peak 1 s %, hot commits in
+      `catalog-baseline-react.md`, and `CatalogRow` mount/re-render counts in
+      `catalog-baseline-renders.md`.
+    - **Correlation:** `catalog-baseline-combined.md` to see which scroll hitches line up with React
+      commits versus native view creation or image decoding.
+
+    The sessions also stay saved on disk for `profiler-load`.
 
 5. Measure app memory right after the last swipe. Argent's native report shows RSS growth on
    Android, but has no memory data on iOS, so measure memory directly at the same point after every
@@ -101,7 +109,8 @@ the exact same Argent fast-scroll E2E test.
         footprint "$(pgrep -f WorkshopOps.app | head -n 1)" | grep 'phys_footprint:'
         ```
 
-6. Count the native views inside one row (before fixing View Flattening):
+6. Count the native views inside one row (make sure you are at the top of `/catalog`, e.g. run
+   `argent e2e run m5-catalog-open --device "$ARGENT_UDID"` first):
     - **iOS simulator:**
 
         ```bash
@@ -114,81 +123,127 @@ the exact same Argent fast-scroll E2E test.
           --fields depth
         ```
 
-        Count the `RCTViewComponentView` entries under the row and check the total number of native
-        views. Notice the wrapper views sit as siblings at depth 1: Fabric keeps each wrapper as a
-        native view while moving its children up to the row.
-
     - **Android:** Open Android Studio's **Layout Inspector** on the running app and count the
       `ReactViewGroup` wrappers inside one row.
 
-### 2. Fix Image Downsampling and View Flattening Before Changing the List
+### 2. Fix Image Downsampling
 
-Edit `CatalogRow` in `src/scenarios/catalog/catalog-feed-screen.tsx`:
+Edit `CatalogRow`'s `<Image>` in
+[`src/scenarios/catalog/catalog-feed-screen.tsx`](./src/scenarios/catalog/catalog-feed-screen.tsx):
 
-1. **Remove `allowDownscaling={false}` on `CatalogRow`'s `<Image>`**, replay the scroll flow, and
-   measure memory again before changing anything else:
-    - **Android:** Memory drops once Glide downscales each 1200×900 PNG (~4.3 MB bitmap) to `96×96`.
-    - **iOS:** Memory **rises** first. Check why in `node_modules/expo-image/ios/ImageView.swift`
-      (`processImage`, `downscaledSize`, `thumbnailPixelSize`), then add `enforceEarlyResizing` (iOS
-      only) to `<Image>` and measure memory again.
-2. **Fix Fabric View Flattening and formatter caching:** Remove layout-wrapper `testID`s and
-   redundant `backgroundColor` / `opacity: 1` styles inside `CatalogRow` (keeping
-   `testID="catalog-row-${item.id}"` on `<Pressable>`), and cache `Intl.NumberFormat` per `locale`
-   and `currency`. Views that only wrap or space their children can usually be folded into their
-   parent: move their styles up to the parent and delete the wrapper, and delete any style entries
-   that are no longer referenced.
-3. Count the native views of `catalog-row-174` again (Step 1.6), replay the profiling pass (Step
-   1.4, 2–3 passes) and memory check (Step 1.5), and compare against baseline with
-   `argent run profiler-load`.
+1. First, **remove `allowDownscaling={false}` only**, replay `m5-catalog-scroll`, and measure memory
+   again before adding anything else:
+    - **Android:** `TOTAL PSS` drops right away once Glide downscales each full-resolution photo to
+      `96×96`.
+    - **iOS:** `phys_footprint` **rises** first.
+2. Add `enforceEarlyResizing` (iOS) to `<Image>` so iOS also decodes directly at the target view
+   size.
 
-To apply both patches in order (images + flattening, then Option A tuned `FlatList`) and inspect the
-changes in your IDE (or with `git diff`):
+To apply the complete image downsampling patch and inspect it in your IDE (or with `git diff`):
 
 ```bash
-git apply diffs/exercise-1/01-d2-images-and-flattening.diff diffs/exercise-1/02-d2-tuned-flatlist.diff
+git apply diffs/exercise-1/01-image-downsampling.diff
 ```
 
-### 3. Benchmark At Least Two List Setups on the Same Scroll YAML
+Verify this step:
 
-Test at least two of these setups on the exact same `m5-catalog-scroll.yaml`:
+- Replay `m5-catalog-scroll` and re-check memory (`TOTAL PSS` / `phys_footprint`) and Main-thread
+  image-decode hitches in the native trace.
 
-- **Option A — Tuned `FlatList`:** Remove `removeClippedSubviews={false}`, tune `windowSize`,
-  `maxToRenderPerBatch`, and `initialNumToRender`, and add `getItemLayout` for fixed-height rows.
-- **Option B — `FlashList` v2 (`@shopify/flash-list` 2.3.x):** Fabric-only JS list using synchronous
-  Fabric layout (no `estimatedItemSize` needed; check that row state resets cleanly when cells are
-  recycled).
-- **Option C — `LegendList` (`@legendapp/list` 3.9.x):** Pure TypeScript with no native code; test
-  `recycleItems={false}` (default) vs. `recycleItems={true}`. Import it from
-  `@legendapp/list/react-native` (the package has no root export).
+### 3. Fix Fabric View Flattening
 
-_(Installing a pure-JS package like `@legendapp/list` needs only a Metro restart; installing a
-native package requires rebuilding the dev build with `npx expo run:ios` or
-`npx expo run:android`.)_
+Keep the exact same `<View>` component tree in
+[`src/scenarios/catalog/catalog-feed-screen.tsx`](./src/scenarios/catalog/catalog-feed-screen.tsx)
+and remove only the props that force Fabric to allocate a native view (`formsView == true` in
+`ViewShadowNode::initialize()`):
 
-### 4. Compare Candidates
+- Remove the 4 layout-wrapper `testID`s (`catalog-row-outer-*`, `catalog-row-inner-*`,
+  `catalog-row-media-*`, `catalog-row-body-*`), keeping `testID="catalog-row-${item.id}"` on
+  `<Pressable>`. Note that React Native does **not** strip `testID` in Release builds.
+- Remove the redundant `backgroundColor: "#FFFFFF"` (and `opacity: 1`) from `rowOuter`, `rowInner`,
+  `body`, `titleWrapper`, `metaWrapper`, `badges`, and `priceWrapper`.
 
-1. Run 2–3 profile passes per setup (changes under 10–15% are normal run-to-run noise) plus one
-   separate screen recording pass (`argent run screen-recording-start --timeLimitSeconds 75` →
-   `argent e2e run m5-catalog-scroll --device "$ARGENT_UDID"` → `argent run screen-recording-stop`)
-   to check for blank cells.
-2. Note that the same swipe YAML can scroll a different distance depending on the list component, so
-   keep distance and rendered row count in mind when comparing memory.
-3. Reload earlier sessions and run the analyze commands (`profiler-load` restores a session into
-   memory without printing a report):
+To apply this step's patch and inspect it in your IDE (or with `git diff`):
+
+```bash
+git apply diffs/exercise-1/02-view-flattening.diff
+```
+
+Verify this step:
+
+- Re-run Step 1.6 (`native-find-views` on iOS or Layout Inspector on Android) and confirm that even
+  with the exact same `<View>` tree in JSX, Fabric now flattens the 6 layout-only wrappers
+  (`rowInner`, `body`, `titleWrapper`, `metaWrapper`, `badges`, `priceWrapper`), dropping the native
+  view count inside `catalog-row-174`.
+- Run `npx tsc --noEmit` and `npx eslint src/scenarios/catalog/catalog-feed-screen.tsx`.
+- _(Optional mid-check)_ Replay the Step 1.4 scroll profile to see how much scroll render time and
+  Main-thread jank already dropped before changing the list component at all.
+
+### 4. Benchmark At Least Two List Setups on the Same Scroll YAML
+
+Now test at least two list setups on the exact same `m5-catalog-scroll.yaml` (keeping the image and
+View Flattening fixes from Steps 2–3 in place). Both `@shopify/flash-list` and `@legendapp/list` are
+already installed and are pure JavaScript/TypeScript on Fabric, so switching candidates requires no
+native rebuild (just revert the previous `03*.diff` with `git apply -R` before applying the next
+one):
+
+- **Option A — Tuned `FlatList`:** Remove `removeClippedSubviews={false}`, add a fixed `ROW_HEIGHT`
+  and `getItemLayout`, add `keyExtractor`, and tune `windowSize`, `maxToRenderPerBatch`, and
+  `initialNumToRender`.
+
+    ```bash
+    git apply diffs/exercise-1/03a-tuned-flatlist.diff
+    # When switching to another option:
+    git apply -R diffs/exercise-1/03a-tuned-flatlist.diff
+    ```
+
+- **Option B — `FlashList` v2 (`@shopify/flash-list` 2.3.x).**
+
+    ```bash
+    git apply diffs/exercise-1/03b-flashlist-v2.diff
+    # When switching to another option:
+    git apply -R diffs/exercise-1/03b-flashlist-v2.diff
+    ```
+
+- **Option C — `LegendList` (`@legendapp/list` 3.9.x).** Import it from
+  `@legendapp/list/react-native` (the package has no root export; toggle `recycleItems` on/off to
+  compare recycling modes).
+
+    ```bash
+    git apply diffs/exercise-1/03c-legendlist.diff
+    # When switching to another option:
+    git apply -R diffs/exercise-1/03c-legendlist.diff
+    ```
+
+### 5. Compare Scroll Performance and Memory Across Candidates
+
+1. For each list setup you benchmark, run 2–3 profile passes (Step 1.4, saving reports under a clear
+   prefix such as `catalog-flatlist-*`, `catalog-flashlist-*`, or `catalog-legendlist-*`; changes
+   under 10–15% are normal run-to-run noise), measure post-scroll memory (Step 1.5), and capture one
+   separate screen recording pass (Step 1.3) to inspect visual smoothness and blank cells.
+2. Note how far down the list the same swipe YAML scrolled in each setup — faster list libraries can
+   cover more rows per fling, so compare scroll distance alongside frame hitches and memory.
+3. Reload earlier sessions and run the analyze commands (`argent run profiler-load` restores a
+   session into memory without printing a report):
 
     ```bash
     argent run profiler-load --mode list
     argent run profiler-load --mode load_react --session_id <react-session-id>
-    argent run react-profiler-analyze --project_root "$PWD" | tee >(jq -r .report > d2-reloaded-react.md) | jq 'del(.report)'
+    argent run react-profiler-analyze --project_root "$PWD" | tee >(jq -r .report > catalog-reloaded-react.md) | jq 'del(.report)'
+    argent run profiler-commit-query --mode render_counts
     argent run profiler-load --mode load_native --session_id <native-session-id>
-    argent run native-profiler-analyze | tee >(jq -r .report > d2-reloaded-native.md) | jq 'del(.report)'
+    argent run native-profiler-analyze | tee >(jq -r .report > catalog-reloaded-native.md) | jq 'del(.report)'
     ```
 
-    Compare baseline, downscaling/flattening fixes, and your list setups on:
-    - `react_render_ms`, hot commits, and Main-thread hangs
-    - Memory (`TOTAL PSS` on Android / `phys_footprint` on iOS)
-    - Native views per row (`native-find-views` / Layout Inspector)
-    - Blank cells in the separate screen recording (`open <path>.mp4` on macOS)
+    Compare baseline, the image/flattening fixes (Steps 2–3), and your list candidates on:
+    - **Scroll smoothness & hitches:** Main-thread hangs, dropped/janky frames in
+      `native-profiler-analyze` (and Hitches in Instruments / `Actual Timeline` in Perfetto).
+    - **JS scroll render cost:** `react_render_ms`, peak 1 s %, hot commits, and `CatalogRow`
+      mount/re-render counts (`render_counts`).
+    - **Visual quality & blank cells:** blank gaps, stutter, and scroll distance in the separate
+      screen recording (`open <path>.mp4` on macOS).
+    - **Resource footprint:** post-scroll memory (`TOTAL PSS` on Android / `phys_footprint` on iOS)
+      and native views per row (`native-find-views` / Layout Inspector).
 
 ## What to Verify
 
@@ -196,10 +251,9 @@ native package requires rebuilding the dev build with `npx expo run:ios` or
     - **Android:** `TOTAL PSS` drops once `allowDownscaling={false}` is removed.
     - **iOS simulator:** `phys_footprint` rises when only `allowDownscaling={false}` is removed,
       then drops after adding `enforceEarlyResizing`.
-- [ ] **View Flattening:** The native view count inside `catalog-row-174` drops after removing
-      wrapper `testID`s and redundant background styles (`native-find-views` on iOS, Android Studio
-      Layout Inspector on Android).
-- [ ] **List benchmark:** You compared at least two list setups using the exact same
-      `m5-catalog-scroll` replay across render time, memory, and blank cells in the screen
-      recording. _(Validate final production choices on a physical mid-range Android Release
-      build.)_
+- [ ] **View Flattening:** The native view count inside `catalog-row-174` drops after applying
+      `02-view-flattening.diff` (`native-find-views` on iOS, Android Studio Layout Inspector on
+      Android).
+- [ ] **List scroll benchmark:** You compared at least two list setups using the exact same
+      `m5-catalog-scroll` replay across **scroll smoothness** (Main-thread hitches, dropped frames,
+      JS render time, blank cells, and scroll distance) **and** memory.

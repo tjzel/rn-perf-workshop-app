@@ -1,0 +1,27 @@
+diff --git a/src/scenarios/catalog/catalog-feed-screen.tsx b/src/scenarios/catalog/catalog-feed-screen.tsx
+index 201ce58..99c6c09 100644
+--- a/src/scenarios/catalog/catalog-feed-screen.tsx
++++ b/src/scenarios/catalog/catalog-feed-screen.tsx
+@@ -1,7 +1,8 @@
++import { FlashList } from "@shopify/flash-list";
+ import { Image } from "expo-image";
+ import { router } from "expo-router";
+ import { useEffect, useState } from "react";
+-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
++import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+ 
+ import { API_URL, fetchCatalog, fetchConfig, refreshAuth, type Product } from "@/lib/api";
+ import { useScenarioModule } from "@/lib/scenario-module";
+@@ -51,10 +52,10 @@ export default function CatalogScreen() {
+             {items.length === 0 ? (
+                 <ActivityIndicator style={styles.center} testID="catalog-loading" />
+             ) : (
+-                <FlatList
++                <FlashList
+                     testID="catalog-list"
+                     data={sorted}
+-                    removeClippedSubviews={false}
++                    keyExtractor={(item) => String(item.id)}
+                     renderItem={({ item }) => (
+                         <CatalogRow
+                             item={item}

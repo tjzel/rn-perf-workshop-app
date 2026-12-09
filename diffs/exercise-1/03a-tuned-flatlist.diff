@@ -1,8 +1,8 @@
 diff --git a/src/scenarios/catalog/catalog-feed-screen.tsx b/src/scenarios/catalog/catalog-feed-screen.tsx
-index eedbb1b..2150f60 100644
+index 201ce58..3ea5a5b 100644
 --- a/src/scenarios/catalog/catalog-feed-screen.tsx
 +++ b/src/scenarios/catalog/catalog-feed-screen.tsx
-@@ -7,6 +7,7 @@ import { fetchCatalog, fetchConfig, type Product } from "@/lib/api";
+@@ -7,6 +7,7 @@ import { API_URL, fetchCatalog, fetchConfig, refreshAuth, type Product } from "@
  import { useScenarioModule } from "@/lib/scenario-module";
  
  type SortKey = "name" | "price" | "rating";
@@ -10,7 +10,7 @@ index eedbb1b..2150f60 100644
  
  export default function CatalogScreen() {
      const module = useScenarioModule();
-@@ -52,7 +53,15 @@ export default function CatalogScreen() {
+@@ -54,7 +55,15 @@ export default function CatalogScreen() {
                  <FlatList
                      testID="catalog-list"
                      data={sorted}
@@ -27,11 +27,26 @@ index eedbb1b..2150f60 100644
                      renderItem={({ item }) => (
                          <CatalogRow
                              item={item}
-@@ -166,6 +175,7 @@ const styles = StyleSheet.create({
+@@ -136,10 +145,12 @@ function CatalogRow(props: {
+                     </View>
+                     <View style={styles.body}>
+                         <View style={styles.titleWrapper}>
+-                            <Text style={styles.name}>{item.name}</Text>
++                            <Text style={styles.name} numberOfLines={1}>
++                                {item.name}
++                            </Text>
+                         </View>
+                         <View style={styles.metaWrapper}>
+-                            <Text style={styles.meta}>
++                            <Text style={styles.meta} numberOfLines={1}>
+                                 {item.brand} · {item.category} · ★ {item.rating} ({item.reviews})
+                             </Text>
+                         </View>
+@@ -182,6 +193,7 @@ const styles = StyleSheet.create({
      sortChipActive: { backgroundColor: "#1C2024" },
      sortTextActive: { color: "white", fontWeight: "600" },
-     row: {
+     rowOuter: {
 +        height: ROW_HEIGHT,
-         flexDirection: "row",
-         paddingHorizontal: 16,
-         paddingVertical: 14,
+         borderBottomWidth: StyleSheet.hairlineWidth,
+         borderColor: "#E0E1E6",
+     },

@@ -1,0 +1,13 @@
+diff --git a/src/scenarios/catalog/catalog-feed-screen.tsx b/src/scenarios/catalog/catalog-feed-screen.tsx
+index c8174b9..4e2b108 100644
+--- a/src/scenarios/catalog/catalog-feed-screen.tsx
++++ b/src/scenarios/catalog/catalog-feed-screen.tsx
+@@ -129,7 +129,7 @@ function CatalogRow(props: {
+                     <View testID={`catalog-row-media-${item.id}`} style={styles.mediaWrapper}>
+                         <Image
+                             source={{ uri: item.imageUrl }}
+-                            allowDownscaling={false}
++                            enforceEarlyResizing
+                             contentFit="cover"
+                             style={styles.image}
+                         />

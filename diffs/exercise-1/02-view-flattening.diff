@@ -1,0 +1,65 @@
+diff --git a/src/scenarios/catalog/catalog-feed-screen.tsx b/src/scenarios/catalog/catalog-feed-screen.tsx
+index 4e2b108..201ce58 100644
+--- a/src/scenarios/catalog/catalog-feed-screen.tsx
++++ b/src/scenarios/catalog/catalog-feed-screen.tsx
+@@ -124,9 +124,9 @@ function CatalogRow(props: {
+             style={({ pressed }) => pressed && styles.rowPressed}
+             testID={`catalog-row-${item.id}`}
+         >
+-            <View testID={`catalog-row-outer-${item.id}`} style={styles.rowOuter}>
+-                <View testID={`catalog-row-inner-${item.id}`} style={styles.rowInner}>
+-                    <View testID={`catalog-row-media-${item.id}`} style={styles.mediaWrapper}>
++            <View style={styles.rowOuter}>
++                <View style={styles.rowInner}>
++                    <View style={styles.mediaWrapper}>
+                         <Image
+                             source={{ uri: item.imageUrl }}
+                             enforceEarlyResizing
+@@ -134,7 +134,7 @@ function CatalogRow(props: {
+                             style={styles.image}
+                         />
+                     </View>
+-                    <View testID={`catalog-row-body-${item.id}`} style={styles.body}>
++                    <View style={styles.body}>
+                         <View style={styles.titleWrapper}>
+                             <Text style={styles.name}>{item.name}</Text>
+                         </View>
+@@ -182,26 +182,23 @@ const styles = StyleSheet.create({
+     sortChipActive: { backgroundColor: "#1C2024" },
+     sortTextActive: { color: "white", fontWeight: "600" },
+     rowOuter: {
+-        backgroundColor: "#FFFFFF",
+         borderBottomWidth: StyleSheet.hairlineWidth,
+         borderColor: "#E0E1E6",
+-        opacity: 1,
+     },
+     rowInner: {
+         flexDirection: "row",
+         paddingHorizontal: 16,
+         paddingVertical: 14,
+         gap: 16,
+-        backgroundColor: "#FFFFFF",
+     },
+     mediaWrapper: { borderRadius: 4, overflow: "hidden", backgroundColor: "#F0F0F3" },
+     image: { width: 96, height: 96 },
+-    body: { flex: 1, gap: 5, backgroundColor: "#FFFFFF" },
+-    titleWrapper: { backgroundColor: "#FFFFFF" },
+-    metaWrapper: { backgroundColor: "#FFFFFF" },
++    body: { flex: 1, gap: 5 },
++    titleWrapper: {},
++    metaWrapper: {},
+     name: { fontSize: 17, fontWeight: "600", color: "#1C2024", letterSpacing: -0.2 },
+     meta: { fontSize: 13, color: "#60646C" },
+-    badges: { flexDirection: "row", gap: 6, backgroundColor: "#FFFFFF" },
++    badges: { flexDirection: "row", gap: 6 },
+     badge: {
+         paddingHorizontal: 6,
+         paddingVertical: 2,
+@@ -219,7 +216,6 @@ const styles = StyleSheet.create({
+         flexDirection: "row",
+         justifyContent: "space-between",
+         alignItems: "baseline",
+-        backgroundColor: "#FFFFFF",
+     },
+     price: { fontSize: 18, fontWeight: "700", color: "#1C2024" },
+     pressed: { opacity: 0.65, transform: [{ scale: 0.97 }] },
