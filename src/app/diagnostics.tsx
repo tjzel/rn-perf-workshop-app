@@ -35,7 +35,7 @@ export default function DiagnosticsScreen() {
                     ),
                 }}
             />
-            <Section title="D5: SQLite lock blocking the Main thread — sync batch rows">
+            <Section title="Order sync batch rows">
                 {ROW_PRESETS.map((rows) => (
                     <Chip
                         key={rows}
@@ -46,7 +46,7 @@ export default function DiagnosticsScreen() {
                     />
                 ))}
             </Section>
-            <Section title="D10: Intermittent freeze when revisiting a screen — payload size">
+            <Section title="Product payload size">
                 {(["normal", "oversized"] as const).map((payload) => (
                     <Chip
                         key={payload}
@@ -87,7 +87,7 @@ export default function DiagnosticsScreen() {
                 />
                 <Chip label="Reset fixtures" testID="reset-fixtures" onPress={resetFixtures} />
             </Section>
-            <Section title="D1: Sentry error & crash triggers">
+            <Section title="Sentry error & crash triggers">
                 <Chip
                     label="Native crash"
                     testID="trigger-native-crash"

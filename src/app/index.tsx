@@ -6,15 +6,14 @@ type Entry = { defect: DefectId; screen: string; href: Href };
 type WorkshopModule = { number: number; title: string; entries: Entry[] };
 
 const DEFECTS = {
-    D1: "Sequential & duplicate API requests",
-    D2: "Heavy list rows & unresized images",
-    D3: "Shared Context re-rendering all rows",
-    D4: "React Compiler bailout & useEffect state loop",
-    D5: "SQLite lock blocking the Main thread",
-    D6: "Main thread vs. JS thread freeze",
-    D7: "Synchronous per-item JSI calls",
-    D8: "Gestures on JS thread & heavy SVG chart",
-    D9: "Heavy screen mount on navigation push",
+    D1: "Slow catalog loading",
+    D2: "Catalog scrolling & images",
+    D3: "Slow search & filter",
+    D4: "Search summary updates",
+    D5: "Checkout freeze during sync",
+    D7: "Slow cart pricing",
+    D8: "Sheet drag & chart jank",
+    D9: "Slow product screen transition",
     D10: "Intermittent freeze when revisiting a screen",
 };
 
@@ -47,7 +46,6 @@ const MODULES: WorkshopModule[] = [
         title: "Freezes, ANRs and Native Modules",
         entries: [
             { defect: "D5", screen: CHECKOUT, href: route("/checkout", 3) },
-            { defect: "D6", screen: CHECKOUT, href: route("/checkout", 3) },
             { defect: "D7", screen: CHECKOUT, href: route("/checkout", 3) },
         ],
     },
@@ -122,8 +120,6 @@ export default function LauncherScreen() {
                                         testID={testID}
                                     >
                                         <Text style={styles.cardTitle}>
-                                            <Text style={{ color: accent }}>{entry.defect}</Text>
-                                            {"  "}
                                             {DEFECTS[entry.defect]}
                                         </Text>
                                         <Text style={styles.cardDetail}>{entry.screen}</Text>
@@ -151,11 +147,7 @@ export default function LauncherScreen() {
                                     ]}
                                     testID={testID}
                                 >
-                                    <Text style={styles.cardTitle}>
-                                        <Text style={{ color: accent }}>{entry.defect}</Text>
-                                        {"  "}
-                                        {DEFECTS[entry.defect]}
-                                    </Text>
+                                    <Text style={styles.cardTitle}>{DEFECTS[entry.defect]}</Text>
                                     <Text style={styles.cardDetail}>{entry.screen}</Text>
                                 </Pressable>
                             );

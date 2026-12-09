@@ -6,9 +6,9 @@ Built on Expo SDK 58 / React Native 0.88.1 / React 19.3.0.
 
 1. Run `npm i` to install all dependencies.
 2. Build a development build (Expo Go is not supported):
-    - iOS: `EXPO_PUBLIC_API_URL=http://localhost:4600 npx expo run:ios`
-    - Android: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4600 npx expo run:android` (for a physical USB
-      Android device, run `adb reverse tcp:4600 tcp:4600` and use `http://localhost:4600`)
+    - iOS: `npx expo run:ios`
+    - Android: `npx expo run:android` (for a physical USB Android device, run
+      `adb reverse tcp:4600 tcp:4600` and prefix with `EXPO_PUBLIC_API_URL=http://localhost:4600`)
 
 If `pod install` fails during `expo run:ios` with
 `Unicode Normalization not appropriate for ASCII-8BIT`, run
@@ -24,8 +24,8 @@ contain the same native setup, so building `main` ahead of time gets you ready f
 1. Start the local backend: `PORT=4600 npm run server`. It generates deterministic full-resolution
    product PNGs into `server/.cache/` on first start.
 2. Development build:
-    - iOS: `EXPO_PUBLIC_API_URL=http://localhost:4600 npx expo run:ios`
-    - Android: `EXPO_PUBLIC_API_URL=http://10.0.2.2:4600 npx expo run:android`
+    - iOS: `npx expo run:ios`
+    - Android: `npx expo run:android`
 3. Production build:
     - iOS: `npm run ios:release`
     - Android: `npm run android:release`
