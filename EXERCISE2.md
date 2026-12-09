@@ -102,11 +102,11 @@ git apply diffs/exercise-2/03-split-context-and-props.diff
 
 Verify this step:
 
-- Tap a result row on the search screen: `SearchBar`, `FacetBar`, `DensityToggle`, and
+- Tap a result row on the search screen: `SearchBar`, `CategoryBar`, `DensityToggle`, and
   `SummaryStrip` drop to `0` renders, and only the 1–2 affected `Pressable` subtrees re-render
   (React Compiler still invokes the thin `ResultRow` wrapper `×300`, returning its cached
   `<Pressable>` for unchanged rows).
-- Toggle density: `SearchBar`, `FacetBar`, and `FacetPanel` no longer re-render.
+- Toggle density: `SearchBar`, `CategoryBar`, and `CategoriesPanel` no longer re-render.
 
 ### 4. Defer Search and Filter Updates with Transitions
 
@@ -134,8 +134,8 @@ Verify this step:
 In
 [`src/scenarios/search/search-dashboard-screen.tsx`](./src/scenarios/search/search-dashboard-screen.tsx),
 import `Activity` from `"react"` and replace conditional rendering of `<ResultsList />` and
-`<FacetPanel />` with `<Activity mode={...}>` so both tabs stay mounted when switching between
-**results** and **facets**.
+`<CategoriesPanel />` with `<Activity mode={...}>` so both tabs stay mounted when switching between
+**results** and **categories**.
 
 To apply this step's patch (edits only `search-dashboard-screen.tsx`) and inspect the changes in
 your IDE (or with `git diff`):
@@ -146,8 +146,8 @@ git apply diffs/exercise-2/05-keep-tabs-with-activity.diff
 
 Verify this step:
 
-- Switch `results` → `facets` → `results`: returning to **results** no longer unmounts and remounts
-  all 300 `ResultRow` components.
+- Switch `results` → `categories` → `results`: returning to **results** no longer unmounts and
+  remounts all 300 `ResultRow` components.
 
 ### 6. Final Re-Profile and Compare with Baseline
 
@@ -182,7 +182,7 @@ Verify this step:
 3. Check your post-fix numbers (loading the baseline replaces the active query target):
     - `react_render_ms`, total fiber renders, and `ResultRow` render count.
     - Trailing `SummaryStrip` `state: useState` commits (`0`).
-    - `facets` → `results` tab-return remount commit (gone thanks to `<Activity>`).
+    - `categories` → `results` tab-return remount commit (gone thanks to `<Activity>`).
     - Zero duplicate `[analytics] search_summary` events when toggling density.
 4. Reload your Exercise 1 baseline and run the display commands (`profiler-load` restores the
    session into memory without printing a report):
@@ -209,7 +209,7 @@ Verify this step:
 - [ ] Comparing against your Exercise 1 baseline:
     - `react_render_ms` and `ResultRow` render counts drop sharply
     - Trailing `SummaryStrip` `state: useState` commits drop to `0`
-    - Switching `facets` → `results` no longer triggers a remount commit
+    - Switching `categories` → `results` no longer triggers a remount commit
 - [ ] Toggling density logs zero duplicate `[analytics] search_summary` events.
 
 ## Checkpoint Branch

@@ -114,7 +114,7 @@ index bbb92f3..8ac143f 100644
                  paddingVertical: density === "compact" ? 6 : 12,
                  borderBottomWidth: 1,
 diff --git a/src/scenarios/search/search-controls.tsx b/src/scenarios/search/search-controls.tsx
-index 171a88a..077f8f2 100644
+index d4c7be4..61380aa 100644
 --- a/src/scenarios/search/search-controls.tsx
 +++ b/src/scenarios/search/search-controls.tsx
 @@ -1,15 +1,20 @@
@@ -147,9 +147,9 @@ index 171a88a..077f8f2 100644
      );
  }
  
--export function FacetBar() {
+-export function CategoryBar() {
 -    const { filters, setFilters } = useDashboard();
-+export function FacetBar({
++export function CategoryBar({
 +    filters,
 +    onFiltersChange,
 +}: {
@@ -159,16 +159,16 @@ index 171a88a..077f8f2 100644
      return (
          <View style={styles.tabs}>
              {CATEGORIES.map((category) => {
-@@ -36,7 +46,7 @@ export function FacetBar() {
+@@ -36,7 +46,7 @@ export function CategoryBar() {
                          key={category}
-                         testID={`facet-${category}`}
+                         testID={`category-${category}`}
                          onPress={() =>
 -                            setFilters({
 +                            onFiltersChange({
                                  categories: active
                                      ? filters.categories.filter((item) => item !== category)
                                      : [...filters.categories, category],
-@@ -57,7 +67,7 @@ export function FacetBar() {
+@@ -57,7 +67,7 @@ export function CategoryBar() {
  }
  
  export function DensityToggle() {
@@ -180,14 +180,14 @@ index 171a88a..077f8f2 100644
 @@ -72,7 +82,7 @@ export function DensityToggle() {
  }
  
- export function FacetPanel() {
+ export function CategoriesPanel() {
 -    const { results } = useDashboard();
 +    const { results } = useSearchResults();
      const counts = CATEGORIES.map((category) => ({
          category,
          count: results.filter((item) => item.category === category).length,
 diff --git a/src/scenarios/search/search-dashboard-screen.tsx b/src/scenarios/search/search-dashboard-screen.tsx
-index 6b621ff..e338d91 100644
+index 2442f67..733cf19 100644
 --- a/src/scenarios/search/search-dashboard-screen.tsx
 +++ b/src/scenarios/search/search-dashboard-screen.tsx
 @@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-nati
@@ -197,9 +197,9 @@ index 6b621ff..e338d91 100644
 -import { DashboardContext } from "@/scenarios/search/dashboard-context";
 +import { DisplaySettingsContext, SearchResultsContext } from "@/scenarios/search/dashboard-context";
  import { ResultsList } from "@/scenarios/search/results-list";
- import { DensityToggle, FacetBar, FacetPanel, SearchBar } from "@/scenarios/search/search-controls";
  import {
-@@ -28,56 +28,50 @@ export default function SearchScreen() {
+     CategoriesPanel,
+@@ -33,56 +33,50 @@ export default function SearchScreen() {
  
      const results = filterAndSort(items, query, filters);
  
@@ -230,11 +230,11 @@ index 6b621ff..e338d91 100644
 -                    <SearchBar />
 -                    <LiveUpdates />
 -                </View>
--                <FacetBar />
+-                <CategoryBar />
 -                <DensityToggle />
 -                <SummaryStrip results={results} density={density} />
 -                <View style={styles.tabs}>
--                    {(["results", "facets"] as const).map((key) => (
+-                    {(["results", "categories"] as const).map((key) => (
 -                        <Pressable
 -                            key={key}
 -                            testID={`search-tab-${key}`}
@@ -252,7 +252,7 @@ index 6b621ff..e338d91 100644
 -                    ))}
 -                </View>
 -                {tab === "results" && <ResultsList />}
--                {tab === "facets" && <FacetPanel />}
+-                {tab === "categories" && <CategoriesPanel />}
 -            </ScrollView>
 -        </DashboardContext.Provider>
 +        <SearchResultsContext.Provider value={searchResults}>
@@ -263,11 +263,11 @@ index 6b621ff..e338d91 100644
 +                        <SearchBar query={query} onQueryChange={setQuery} />
 +                        <LiveUpdates />
 +                    </View>
-+                    <FacetBar filters={filters} onFiltersChange={setFilters} />
++                    <CategoryBar filters={filters} onFiltersChange={setFilters} />
 +                    <DensityToggle />
 +                    <SummaryStrip results={results} density={density} />
 +                    <View style={styles.tabs}>
-+                        {(["results", "facets"] as const).map((key) => (
++                        {(["results", "categories"] as const).map((key) => (
 +                            <Pressable
 +                                key={key}
 +                                testID={`search-tab-${key}`}
@@ -287,7 +287,7 @@ index 6b621ff..e338d91 100644
 +                    {tab === "results" && (
 +                        <ResultsList selection={selection} onSelect={setSelection} />
 +                    )}
-+                    {tab === "facets" && <FacetPanel />}
++                    {tab === "categories" && <CategoriesPanel />}
 +                </ScrollView>
 +            </DisplaySettingsContext.Provider>
 +        </SearchResultsContext.Provider>

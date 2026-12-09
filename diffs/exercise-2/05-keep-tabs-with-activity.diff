@@ -1,5 +1,5 @@
 diff --git a/src/scenarios/search/search-dashboard-screen.tsx b/src/scenarios/search/search-dashboard-screen.tsx
-index 00ee8df..8a2732a 100644
+index 408aadf..c0792c3 100644
 --- a/src/scenarios/search/search-dashboard-screen.tsx
 +++ b/src/scenarios/search/search-dashboard-screen.tsx
 @@ -1,4 +1,4 @@
@@ -8,7 +8,7 @@ index 00ee8df..8a2732a 100644
  import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
  
  import { ThreadIndicators } from "@/components/thread-indicators";
-@@ -80,12 +80,14 @@ export default function SearchScreen() {
+@@ -85,12 +85,14 @@ export default function SearchScreen() {
                              </Pressable>
                          ))}
                      </View>
@@ -18,10 +18,10 @@ index 00ee8df..8a2732a 100644
                              <ResultsList selection={selection} onSelect={setSelection} />
                          </View>
 -                    )}
--                    {tab === "facets" && <FacetPanel />}
+-                    {tab === "categories" && <CategoriesPanel />}
 +                    </Activity>
-+                    <Activity mode={tab === "facets" ? "visible" : "hidden"}>
-+                        <FacetPanel />
++                    <Activity mode={tab === "categories" ? "visible" : "hidden"}>
++                        <CategoriesPanel />
 +                    </Activity>
                  </ScrollView>
              </DisplaySettingsContext.Provider>
