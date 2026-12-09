@@ -105,6 +105,18 @@ function CatalogHeader({ sortKey, onSort }: { sortKey: SortKey; onSort: (key: So
     );
 }
 
+const currencyFormatters = new Map<string, Intl.NumberFormat>();
+
+function getCurrencyFormatter(locale: string, currency: string) {
+    const key = `${locale}:${currency}`;
+    let formatter = currencyFormatters.get(key);
+    if (!formatter) {
+        formatter = new Intl.NumberFormat(locale, { style: "currency", currency });
+        currencyFormatters.set(key, formatter);
+    }
+    return formatter;
+}
+
 function CatalogRow(props: {
     item: Product;
     currency: string;
@@ -112,10 +124,7 @@ function CatalogRow(props: {
     onPress: () => void;
 }) {
     const { item } = props;
-    const formatter = new Intl.NumberFormat(props.locale, {
-        style: "currency",
-        currency: props.currency,
-    });
+    const formatter = getCurrencyFormatter(props.locale, props.currency);
 
     return (
         <Pressable

@@ -5,7 +5,12 @@ import { ThreadIndicators } from "@/components/thread-indicators";
 import { fetchSearchIndex, type Product } from "@/lib/api";
 import { DashboardContext } from "@/scenarios/search/dashboard-context";
 import { ResultsList } from "@/scenarios/search/results-list";
-import { DensityToggle, FacetBar, FacetPanel, SearchBar } from "@/scenarios/search/search-controls";
+import {
+    CategoriesPanel,
+    CategoryBar,
+    DensityToggle,
+    SearchBar,
+} from "@/scenarios/search/search-controls";
 import {
     type Density,
     type Filters,
@@ -60,11 +65,11 @@ export default function SearchScreen() {
                     <SearchBar />
                     <Text style={styles.liveUpdates}>Live updates: {liveCount}</Text>
                 </View>
-                <FacetBar />
+                <CategoryBar />
                 <DensityToggle />
                 <SummaryStrip results={results} density={density} />
                 <View style={styles.tabs}>
-                    {(["results", "facets"] as const).map((key) => (
+                    {(["results", "categories"] as const).map((key) => (
                         <Pressable
                             key={key}
                             testID={`search-tab-${key}`}
@@ -82,7 +87,7 @@ export default function SearchScreen() {
                     ))}
                 </View>
                 {tab === "results" && <ResultsList />}
-                {tab === "facets" && <FacetPanel />}
+                {tab === "categories" && <CategoriesPanel />}
             </ScrollView>
         </DashboardContext.Provider>
     );
