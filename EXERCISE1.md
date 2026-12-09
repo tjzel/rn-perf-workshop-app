@@ -173,28 +173,3 @@ Check that the saved YAML follows these rules:
 - [ ] After resetting the simulator server, running `qa-detail-stale-cache-nav` twice in a row fails
       both times at the timed check, with no manual cleanup in between. The test must fail before
       the fix and pass after it (Exercise 2).
-
-### Reference media (iOS simulator and Android emulator)
-
-Captured on an iOS simulator and an Android emulator (Debug builds) on a heavily loaded machine;
-values on your machine will differ. File details:
-[`media/module-6/exercise-1/MANIFEST.md`](media/module-6/exercise-1/MANIFEST.md).
-
-<img src="media/module-6/exercise-1/module-6-exercise-1-diagnostics-oversized.png" alt="Diagnostics sheet with the oversized payload fixture selected" width="280">
-
-The Diagnostics sheet with the `oversized` payload fixture selected. The freeze needs this fixture,
-a re-entry into a product less than 1500 ms after leaving it, and the first cache write since the
-app came to the foreground. A tap on the catalog row during the Back animation is ignored; the
-reference runs waited about 0.7 s after Back.
-
-Timed check in the reference runs (product content after the re-entry tap, measured by the two
-script steps; 3 runs before the fix, 5 runs after it including the two-run check):
-
-| Target           | Before: median, mean, standard deviation | After: median, mean, standard deviation |
-| ---------------- | ---------------------------------------- | --------------------------------------- |
-| iOS simulator    | 4378 ms, 4364.3 ms, 65.6 ms (all fail)   | 629 ms, 625.6 ms, 11.0 ms (all pass)    |
-| Android emulator | 4104 ms, 4455.0 ms, 770.0 ms (all fail)  | 1380 ms, 1463.2 ms, 170.2 ms (all pass) |
-
-On the Android emulator each read of the screen is slower, so the measured time after the fix is
-higher than the time the content needs to appear. In exploratory runs on the same emulator the
-after-fix time reached 2750 ms once, which is why the limit is 3000 ms and not 2000 ms.

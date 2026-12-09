@@ -1,18 +1,23 @@
 import { Image } from "expo-image";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import {
     ActivityIndicator,
-    Animated,
     Dimensions,
-    PanResponder,
     Pressable,
     ScrollView,
     StyleSheet,
     Text,
     View,
 } from "react-native";
-import Svg, { Circle, Line, Polyline, Rect, Text as SvgText } from "react-native-svg";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
+import Animated, {
+    type SharedValue,
+    useAnimatedStyle,
+    useSharedValue,
+} from "react-native-reanimated";
+import Svg, { Line, Polyline, Rect, Text as SvgText } from "react-native-svg";
+import { scheduleOnRN } from "react-native-worklets";
 
 import { fetchProductDetail, type MetricPoint, type ProductDetail } from "@/lib/api";
 import { isDefectEnabled } from "@/lib/scenario-module";
@@ -37,12 +42,12 @@ export default function ProductDetailScreen() {
     const { id, module } = useLocalSearchParams<{ id: string; module?: string }>();
     const decoysEnabled = isDefectEnabled("d10", module);
     const [detail, setDetail] = useState<ProductDetail | null>(null);
-    const [sheetHeight, setSheetHeight] = useState(SHEET_MIN);
     const [series, setSeries] = useState<Series[]>(["views", "orders"]);
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-    const dragStart = useRef(SHEET_MIN);
-    const currentHeight = useRef(SHEET_MIN);
-    currentHeight.current = sheetHeight;
+    const [showSecondary, setShowSecondary] = useState(false);
+    const sheetHeight = useSharedValue(SHEET_MIN);
+    const dragStart = useSharedValue(SHEET_MIN);
+    const sliderX = useSharedValue(CHART_WIDTH);
 
     useEffect(() => {
         let active = true;
@@ -61,20 +66,42 @@ export default function ProductDetailScreen() {
         };
     }, [id, decoysEnabled]);
 
-    const panResponder = useRef(
-        PanResponder.create({
-            onStartShouldSetPanResponder: () => true,
-            onMoveShouldSetPanResponder: () => true,
-            onPanResponderGrant: () => {
-                dragStart.current = currentHeight.current;
-            },
-            onPanResponderMove: (_event, gesture) => {
-                setSheetHeight(
-                    Math.min(SHEET_MAX, Math.max(SHEET_MIN, dragStart.current - gesture.dy)),
-                );
-            },
-        }),
-    ).current;
+    useEffect(() => {
+        if (!detail) {
+            return;
+        }
+        const frame = requestAnimationFrame(() => {
+            startTransition(() => setShowSecondary(true));
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [detail]);
+
+    const sheetGesture = usePanGesture({
+        onBegin: () => {
+            "worklet";
+            dragStart.set(sheetHeight.get());
+        },
+        onUpdate: (event) => {
+            "worklet";
+            const next = Math.min(
+                SHEET_MAX,
+                Math.max(SHEET_MIN, dragStart.get() - event.translationY),
+            );
+            sheetHeight.set(next);
+        },
+    });
+
+    const headerStyle = useAnimatedStyle(() => ({
+        transform: [{ scale: 1 - (sheetHeight.get() - SHEET_MIN) / (SHEET_MAX * 3) }],
+    }));
+
+    const sheetStyle = useAnimatedStyle(() => ({
+        height: sheetHeight.get(),
+    }));
+
+    const cursorStyle = useAnimatedStyle(() => ({
+        transform: [{ translateX: sliderX.get() }],
+    }));
 
     const headerOptions = decoysEnabled ? (
         <Stack.Screen options={{ headerRight: () => <HeaderBadge /> }} />
@@ -90,19 +117,19 @@ export default function ProductDetailScreen() {
     }
 
     const visibleMetrics = detail.metrics.slice(-CHART_POINTS);
-    const formatted = visibleMetrics.map((point) => formatPoint(point));
     const highlightIndex = selectedIndex ?? visibleMetrics.length - 1;
-    const headerScale = new Animated.Value(1 - (sheetHeight - SHEET_MIN) / (SHEET_MAX * 3));
+    const activeMetric = visibleMetrics[highlightIndex];
+    const activePoint = activeMetric ? formatPoint(activeMetric) : null;
 
     return (
         <>
             {headerOptions}
             <View style={styles.screen} testID="screen-product">
                 <ScrollView contentContainerStyle={styles.content}>
-                    <Animated.View style={{ transform: [{ scale: headerScale }] }}>
+                    <Animated.View style={headerStyle}>
                         <Image
                             source={{ uri: detail.product.imageUrl }}
-                            allowDownscaling={false}
+                            enforceEarlyResizing
                             style={styles.hero}
                             contentFit="cover"
                         />
@@ -110,7 +137,7 @@ export default function ProductDetailScreen() {
                             {detail.product.name}
                         </Text>
                         <Text style={styles.meta}>
-                            {detail.product.brand} · {formatted[highlightIndex]?.label}
+                            {detail.product.brand} · {activePoint?.label}
                         </Text>
                     </Animated.View>
                     <View style={styles.toggles}>
@@ -141,83 +168,93 @@ export default function ProductDetailScreen() {
                             </Pressable>
                         ))}
                     </View>
-                    <MetricsChart
-                        metrics={visibleMetrics}
-                        series={series}
-                        highlightIndex={highlightIndex}
-                    />
+                    <View style={styles.chartContainer}>
+                        <MetricsChart metrics={visibleMetrics} series={series} />
+                        <Animated.View
+                            pointerEvents="none"
+                            style={[styles.cursorLine, cursorStyle]}
+                        />
+                    </View>
                     <TimeSlider
                         count={visibleMetrics.length}
-                        value={highlightIndex}
-                        onChange={setSelectedIndex}
+                        sliderX={sliderX}
+                        onCommit={setSelectedIndex}
                     />
-                    <Text style={styles.sectionTitle}>Overview</Text>
-                    <View style={styles.facts} testID="product-overview">
-                        <Fact label="Price" value={priceFormatter.format(detail.product.price)} />
-                        <Fact
-                            label="Rating"
-                            value={`★ ${detail.product.rating} (${detail.product.reviews} reviews)`}
-                        />
-                        <Fact label="In stock" value={String(detail.product.stock)} />
-                        <Fact label="Category" value={detail.product.category} />
-                        <Fact label="SKU" value={detail.product.sku} />
-                        <Fact
-                            label="Badges"
-                            value={
-                                detail.product.badges.length > 0
-                                    ? detail.product.badges.join(", ")
-                                    : "—"
-                            }
-                        />
-                    </View>
-                    <Text style={styles.sectionTitle}>Specifications</Text>
-                    <View style={styles.facts} testID="product-specifications">
-                        <Fact
-                            label="Dimensions"
-                            value={`${detail.product.dimensions.width} × ${detail.product.dimensions.height} × ${detail.product.dimensions.depth} cm`}
-                        />
-                        <Fact label="Weight" value={`${detail.product.dimensions.weightKg} kg`} />
-                        {Object.entries(detail.product.attributes).map(([key, value]) => (
-                            <Fact
-                                key={key}
-                                label={key.replace("attr_", "Attribute ")}
-                                value={value}
-                            />
-                        ))}
-                    </View>
-                    <Text style={styles.sectionTitle}>Description</Text>
-                    <Text style={styles.description}>{detail.product.description}</Text>
-                    <Text style={styles.sectionTitle}>Related items</Text>
-                    <ScrollView
-                        horizontal
-                        contentContainerStyle={styles.related}
-                        testID="product-related"
-                    >
-                        {detail.related.map((product) => (
-                            <View key={product.id} style={styles.relatedCard}>
-                                <Image
-                                    source={{ uri: product.imageUrl }}
-                                    allowDownscaling={false}
-                                    style={styles.relatedImage}
+                    {showSecondary && (
+                        <>
+                            <Text style={styles.sectionTitle}>Overview</Text>
+                            <View style={styles.facts} testID="product-overview">
+                                <Fact
+                                    label="Price"
+                                    value={priceFormatter.format(detail.product.price)}
                                 />
-                                <Text numberOfLines={1}>{product.name}</Text>
+                                <Fact
+                                    label="Rating"
+                                    value={`★ ${detail.product.rating} (${detail.product.reviews} reviews)`}
+                                />
+                                <Fact label="In stock" value={String(detail.product.stock)} />
+                                <Fact label="Category" value={detail.product.category} />
+                                <Fact label="SKU" value={detail.product.sku} />
+                                <Fact
+                                    label="Badges"
+                                    value={
+                                        detail.product.badges.length > 0
+                                            ? detail.product.badges.join(", ")
+                                            : "—"
+                                    }
+                                />
                             </View>
-                        ))}
-                    </ScrollView>
+                            <Text style={styles.sectionTitle}>Specifications</Text>
+                            <View style={styles.facts} testID="product-specifications">
+                                <Fact
+                                    label="Dimensions"
+                                    value={`${detail.product.dimensions.width} × ${detail.product.dimensions.height} × ${detail.product.dimensions.depth} cm`}
+                                />
+                                <Fact
+                                    label="Weight"
+                                    value={`${detail.product.dimensions.weightKg} kg`}
+                                />
+                                {Object.entries(detail.product.attributes).map(([key, value]) => (
+                                    <Fact
+                                        key={key}
+                                        label={key.replace("attr_", "Attribute ")}
+                                        value={value}
+                                    />
+                                ))}
+                            </View>
+                            <Text style={styles.sectionTitle}>Description</Text>
+                            <Text style={styles.description}>{detail.product.description}</Text>
+                            <Text style={styles.sectionTitle}>Related items</Text>
+                            <ScrollView
+                                horizontal
+                                contentContainerStyle={styles.related}
+                                testID="product-related"
+                            >
+                                {detail.related.map((product) => (
+                                    <View key={product.id} style={styles.relatedCard}>
+                                        <Image
+                                            source={{ uri: product.imageUrl }}
+                                            enforceEarlyResizing
+                                            style={styles.relatedImage}
+                                        />
+                                        <Text numberOfLines={1}>{product.name}</Text>
+                                    </View>
+                                ))}
+                            </ScrollView>
+                        </>
+                    )}
                 </ScrollView>
-                <View
-                    {...panResponder.panHandlers}
-                    style={[styles.sheet, { height: sheetHeight }]}
-                    testID="detail-sheet"
-                >
-                    <View style={styles.handleArea} testID="detail-sheet-handle">
-                        <View style={styles.handle} />
-                    </View>
-                    <Text style={styles.sectionTitle}>Selected point</Text>
-                    <Text testID="detail-sheet-value">
-                        {formatted[highlightIndex]?.label}: {formatted[highlightIndex]?.summary}
-                    </Text>
-                </View>
+                <GestureDetector gesture={sheetGesture}>
+                    <Animated.View style={[styles.sheet, sheetStyle]} testID="detail-sheet">
+                        <View style={styles.handleArea} testID="detail-sheet-handle">
+                            <View style={styles.handle} />
+                        </View>
+                        <Text style={styles.sectionTitle}>Selected point</Text>
+                        <Text testID="detail-sheet-value">
+                            {activePoint?.label}: {activePoint?.summary}
+                        </Text>
+                    </Animated.View>
+                </GestureDetector>
             </View>
         </>
     );
@@ -232,37 +269,49 @@ function Fact(props: { label: string; value: string }) {
     );
 }
 
-function TimeSlider(props: { count: number; value: number; onChange: (index: number) => void }) {
-    const { count, onChange } = props;
-    const [panResponder] = useState(() => {
-        const select = (x: number) => {
-            const ratio = Math.min(1, Math.max(0, x / CHART_WIDTH));
-            onChange(Math.round(ratio * (count - 1)));
-        };
-        return PanResponder.create({
-            onStartShouldSetPanResponder: () => true,
-            onMoveShouldSetPanResponder: () => true,
-            onPanResponderTerminationRequest: () => false,
-            onPanResponderGrant: (event) => select(event.nativeEvent.locationX),
-            onPanResponderMove: (event) => select(event.nativeEvent.locationX),
-        });
+function TimeSlider(props: {
+    count: number;
+    sliderX: SharedValue<number>;
+    onCommit: (index: number) => void;
+}) {
+    const { count, sliderX, onCommit } = props;
+
+    const gesture = usePanGesture({
+        onBegin: (event) => {
+            "worklet";
+            sliderX.set(Math.min(CHART_WIDTH, Math.max(0, event.x)));
+        },
+        onUpdate: (event) => {
+            "worklet";
+            sliderX.set(Math.min(CHART_WIDTH, Math.max(0, event.x)));
+        },
+        onDeactivate: () => {
+            "worklet";
+            const ratio = sliderX.get() / CHART_WIDTH;
+            const index = Math.round(ratio * Math.max(0, count - 1));
+            scheduleOnRN(onCommit, index);
+        },
     });
 
-    const left = (props.value / Math.max(1, props.count - 1)) * CHART_WIDTH;
+    const thumbStyle = useAnimatedStyle(() => ({
+        transform: [{ translateX: sliderX.get() - SLIDER_THUMB / 2 }],
+    }));
 
     return (
-        <View {...panResponder.panHandlers} style={styles.slider} testID="metrics-slider">
-            <View pointerEvents="none" style={styles.sliderTrack} />
-            <View
-                pointerEvents="none"
-                style={[styles.sliderThumb, { left: left - SLIDER_THUMB / 2 }]}
-                testID="metrics-slider-thumb"
-            />
-        </View>
+        <GestureDetector gesture={gesture}>
+            <View style={styles.slider} testID="metrics-slider">
+                <View pointerEvents="none" style={styles.sliderTrack} />
+                <Animated.View
+                    pointerEvents="none"
+                    style={[styles.sliderThumb, thumbStyle]}
+                    testID="metrics-slider-thumb"
+                />
+            </View>
+        </GestureDetector>
     );
 }
 
-function MetricsChart(props: { metrics: MetricPoint[]; series: Series[]; highlightIndex: number }) {
+function MetricsChart(props: { metrics: MetricPoint[]; series: Series[] }) {
     const { metrics } = props;
     const step = CHART_WIDTH / Math.max(1, metrics.length - 1);
     const maxima = {
@@ -298,17 +347,6 @@ function MetricsChart(props: { metrics: MetricPoint[]; series: Series[]; highlig
                     strokeWidth={1}
                 />
             ))}
-            {props.series.map((key) =>
-                metrics.map((point, index) => (
-                    <Circle
-                        key={`dot-${key}-${index}`}
-                        cx={index * step}
-                        cy={y(point[key], maxima[key])}
-                        r={index === props.highlightIndex ? 5 : 1.2}
-                        fill={colors[key]}
-                    />
-                )),
-            )}
             <SvgText x={8} y={14} fontSize={11} fill="#60646C">
                 {metrics.length} points
             </SvgText>
@@ -351,10 +389,20 @@ const styles = StyleSheet.create({
     },
     toggleActive: { backgroundColor: "#1C2024" },
     toggleTextActive: { color: "white", fontWeight: "600" },
+    chartContainer: { width: CHART_WIDTH, height: CHART_HEIGHT, position: "relative" },
+    cursorLine: {
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: 2,
+        height: CHART_HEIGHT,
+        backgroundColor: "#1C2024",
+    },
     slider: { width: CHART_WIDTH, height: 36, justifyContent: "center" },
     sliderTrack: { height: 4, borderRadius: 2, backgroundColor: "#E0E1E6" },
     sliderThumb: {
         position: "absolute",
+        left: 0,
         top: 6,
         width: SLIDER_THUMB,
         height: SLIDER_THUMB,

@@ -1,14 +1,11 @@
 import { router, Stack } from "expo-router";
-import OrderStorage from "order-storage";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { resetFixtures, setFixtures, useFixtures } from "@/lib/fixtures";
 import { API_URL, CONFIG_SOURCES, SENTRY_ENVIRONMENT } from "@/lib/runtime-config";
 import { clearProductCache, getProductCacheStats } from "@/scenarios/catalog/product-cache";
-import { Sentry } from "@/lib/sentry";
 
-const ROW_PRESETS = [1000, 6000, 8000, 20000, 50000];
 const LATENCY_PRESETS = [0, 250, 800];
 
 export default function DiagnosticsScreen() {
@@ -35,17 +32,6 @@ export default function DiagnosticsScreen() {
                     ),
                 }}
             />
-            <Section title="D5: SQLite lock blocking the Main thread — sync batch rows">
-                {ROW_PRESETS.map((rows) => (
-                    <Chip
-                        key={rows}
-                        label={String(rows)}
-                        active={fixtures.syncRows === rows}
-                        testID={`fixture-rows-${rows}`}
-                        onPress={() => setFixtures({ syncRows: rows })}
-                    />
-                ))}
-            </Section>
             <Section title="D10: Intermittent freeze when revisiting a screen — payload size">
                 {(["normal", "oversized"] as const).map((payload) => (
                     <Chip
@@ -70,14 +56,6 @@ export default function DiagnosticsScreen() {
             </Section>
             <Section title="Storage">
                 <Chip
-                    label="Reset order DB"
-                    testID="reset-order-db"
-                    onPress={async () => {
-                        await OrderStorage.resetStore();
-                        setStatus("Order database cleared");
-                    }}
-                />
-                <Chip
                     label="Clear product cache"
                     testID="clear-product-cache"
                     onPress={() => {
@@ -86,20 +64,6 @@ export default function DiagnosticsScreen() {
                     }}
                 />
                 <Chip label="Reset fixtures" testID="reset-fixtures" onPress={resetFixtures} />
-            </Section>
-            <Section title="D1: Sentry error & crash triggers">
-                <Chip
-                    label="Native crash"
-                    testID="trigger-native-crash"
-                    onPress={() => Sentry.nativeCrash()}
-                />
-                <Chip
-                    label="JS error"
-                    testID="trigger-js-error"
-                    onPress={() => {
-                        throw new Error("Workshop JS error from diagnostics");
-                    }}
-                />
             </Section>
             <Section title="Runtime configuration">
                 <Text testID="config-api-url">

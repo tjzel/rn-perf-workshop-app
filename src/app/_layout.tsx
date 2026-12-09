@@ -20,8 +20,6 @@ function RootLayout() {
                     name="catalog/product/[id]"
                     options={{ title: "Product analytics" }}
                 />
-                <Stack.Screen name="search" options={{ title: "Live Search & Filter" }} />
-                <Stack.Screen name="checkout" options={{ title: "Order Sync & Checkout" }} />
                 <Stack.Screen
                     name="diagnostics"
                     options={{ presentation: "modal", title: "Diagnostics & fixtures" }}

@@ -6,76 +6,24 @@ type Entry = { defect: DefectId; screen: string; href: Href };
 type WorkshopModule = { number: number; title: string; entries: Entry[] };
 
 const DEFECTS = {
-    D1: "Sequential & duplicate API requests",
-    D2: "Heavy list rows & unresized images",
-    D3: "Shared Context re-rendering all rows",
-    D4: "React Compiler bailout & useEffect state loop",
-    D5: "SQLite lock blocking the Main thread",
-    D6: "Main thread vs. JS thread freeze",
-    D7: "Synchronous per-item JSI calls",
-    D8: "Gestures on JS thread & heavy SVG chart",
-    D9: "Heavy screen mount on navigation push",
     D10: "Intermittent freeze when revisiting a screen",
 };
 
 const MODULE_COLORS: Record<number, string> = {
-    2: "#0D74CE",
-    3: "#CE2C31",
-    4: "#8145B5",
-    5: "#218358",
     6: "#CC4E00",
 };
 
-const CATALOG = "Catalog Feed";
-const SEARCH = "Live Search & Filter";
-const CHECKOUT = "Order Sync & Checkout";
-const PRODUCT = "Product Analytics";
-
 const MODULES: WorkshopModule[] = [
-    {
-        number: 2,
-        title: "Observability and local reproduction",
-        entries: [
-            { defect: "D1", screen: CATALOG, href: route("/catalog", 2) },
-            { defect: "D2", screen: CATALOG, href: route("/catalog", 2) },
-            { defect: "D3", screen: SEARCH, href: route("/search", 2) },
-            { defect: "D5", screen: CHECKOUT, href: route("/checkout", 2) },
-        ],
-    },
-    {
-        number: 3,
-        title: "Freezes, ANRs and Native Modules",
-        entries: [
-            { defect: "D5", screen: CHECKOUT, href: route("/checkout", 3) },
-            { defect: "D6", screen: CHECKOUT, href: route("/checkout", 3) },
-            { defect: "D7", screen: CHECKOUT, href: route("/checkout", 3) },
-        ],
-    },
-    {
-        number: 4,
-        title: "Unnecessary renders and modern React",
-        entries: [
-            { defect: "D3", screen: SEARCH, href: route("/search", 4) },
-            { defect: "D4", screen: SEARCH, href: route("/search", 4) },
-        ],
-    },
-    {
-        number: 5,
-        title: "Common React Native problems",
-        entries: [
-            { defect: "D2", screen: CATALOG, href: route("/catalog", 5) },
-            {
-                defect: "D8",
-                screen: PRODUCT,
-                href: { pathname: "/catalog/product/[id]", params: { id: "42", module: "5" } },
-            },
-            { defect: "D9", screen: `${CATALOG} → ${PRODUCT}`, href: route("/catalog", 5) },
-        ],
-    },
     {
         number: 6,
         title: "Argent and AI-assisted investigation",
-        entries: [{ defect: "D10", screen: `${CATALOG} → ${PRODUCT}`, href: route("/catalog", 6) }],
+        entries: [
+            {
+                defect: "D10",
+                screen: "Catalog Feed → Product Analytics",
+                href: { pathname: "/catalog", params: { module: "6" } },
+            },
+        ],
     },
 ];
 
@@ -175,10 +123,6 @@ export default function LauncherScreen() {
     );
 }
 
-function route(pathname: "/catalog" | "/search" | "/checkout", module: number): Href {
-    return { pathname, params: { module: String(module) } };
-}
-
 const styles = StyleSheet.create({
     container: { padding: 16, gap: 24, backgroundColor: "#FFFFFF" },
     section: { gap: 8 },
@@ -213,6 +157,6 @@ const styles = StyleSheet.create({
     cardDetail: { fontSize: 13, color: "#80838D" },
     diagnostics: { padding: 12, borderRadius: 8, backgroundColor: "#F0F0F3" },
     diagnosticsText: { textAlign: "center", color: "#1C2024", fontWeight: "700" },
-    cardPressed: { backgroundColor: "#E8E8EC", opacity: 0.75, transform: [{ scale: 0.98 }] },
     diagnosticsPressed: { backgroundColor: "#D9D9E0", opacity: 0.75, transform: [{ scale: 0.98 }] },
+    cardPressed: { backgroundColor: "#E8E8EC", opacity: 0.75, transform: [{ scale: 0.98 }] },
 });
