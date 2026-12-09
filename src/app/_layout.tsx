@@ -16,16 +16,8 @@ function RootLayout() {
             >
                 <Stack.Screen name="index" options={{ title: "Workshop scenarios" }} />
                 <Stack.Screen name="catalog/index" options={{ title: "Catalog Feed" }} />
-                <Stack.Screen
-                    name="catalog/product/[id]"
-                    options={{ title: "Product analytics" }}
-                />
                 <Stack.Screen name="search" options={{ title: "Live Search & Filter" }} />
                 <Stack.Screen name="checkout" options={{ title: "Order Sync & Checkout" }} />
-                <Stack.Screen
-                    name="diagnostics"
-                    options={{ presentation: "modal", title: "Diagnostics & fixtures" }}
-                />
             </Stack>
         </GestureHandlerRootView>
     );

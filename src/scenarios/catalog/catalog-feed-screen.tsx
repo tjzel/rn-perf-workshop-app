@@ -1,5 +1,4 @@
 import { Image } from "expo-image";
-import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -11,13 +10,10 @@ import {
     refreshAuth,
     type Product,
 } from "@/lib/api";
-import { useScenarioModule } from "@/lib/scenario-module";
-import { rememberProductVisit } from "@/scenarios/catalog/product-cache";
 
 type SortKey = "name" | "price" | "rating";
 
 export default function CatalogScreen() {
-    const module = useScenarioModule();
     const [items, setItems] = useState<Product[]>([]);
     const [currency, setCurrency] = useState("EUR");
     const [locale, setLocale] = useState("de-DE");
@@ -70,15 +66,7 @@ export default function CatalogScreen() {
                             item={item}
                             currency={currency}
                             locale={locale}
-                            onPress={() => {
-                                rememberProductVisit(item);
-                                router.push({
-                                    pathname: "/catalog/product/[id]",
-                                    params: module
-                                        ? { id: String(item.id), module }
-                                        : { id: String(item.id) },
-                                });
-                            }}
+                            onPress={() => undefined}
                         />
                     )}
                 />
