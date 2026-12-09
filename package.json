@@ -4,7 +4,9 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.1.0",
+    "@legendapp/list": "^3.9.4",
     "@sentry/react-native": "~8.38.0",
+    "@shopify/flash-list": "^2.3.3",
     "expo": "~58.1.1",
     "expo-build-properties": "~58.0.12",
     "expo-constants": "~58.0.16",
@@ -20,6 +22,7 @@
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "expo-web-browser": "~58.1.0",
+    "launch-config": "file:./modules/launch-config",
     "order-storage": "file:./modules/order-storage",
     "pricing-engine": "file:./modules/pricing-engine",
     "react": "19.3.0",
@@ -31,8 +34,7 @@
     "react-native-screens": "~4.30.1",
     "react-native-svg": "15.16.0",
     "react-native-web": "~0.21.4",
-    "react-native-worklets": "0.13.0",
-    "launch-config": "file:./modules/launch-config"
+    "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
