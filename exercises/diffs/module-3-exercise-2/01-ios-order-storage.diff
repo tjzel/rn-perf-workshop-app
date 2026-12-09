@@ -1,0 +1,109 @@
+diff --git a/modules/order-storage/ios/OrderStorageModule.swift b/modules/order-storage/ios/OrderStorageModule.swift
+index 5c91ff5..1016264 100644
+--- a/modules/order-storage/ios/OrderStorageModule.swift
++++ b/modules/order-storage/ios/OrderStorageModule.swift
+@@ -37,7 +37,7 @@ public class OrderStorageModule: Module {
+ 
+     AsyncFunction("readCachedSession") { () -> [String: Any] in
+       try self.store.readSession()
+-    }.runOnQueue(.main)
++    }
+ 
+     AsyncFunction("persistProductCache") { (snapshot: String) -> [String: Any] in
+       try ProductCacheWriter.persist(snapshot)
+@@ -68,7 +68,9 @@ final class OrderStore {
+   static let shared = OrderStore()
+ 
+   let connectionLock = NSLock()
++  private let readLock = NSLock()
+   private var db: OpaquePointer?
++  private var readDb: OpaquePointer?
+   private let key = SymmetricKey(data: Data(repeating: 7, count: 32))
+ 
+   lazy var path: String = {
+@@ -82,7 +84,7 @@ final class OrderStore {
+     defer { connectionLock.unlock() }
+     guard db == nil else { return }
+     sqlite3_open_v2(path, &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nil)
+-    try? exec("PRAGMA journal_mode = DELETE")
++    try? exec("PRAGMA journal_mode = WAL")
+     try? exec("PRAGMA synchronous = FULL")
+     try? exec("""
+       CREATE TABLE IF NOT EXISTS orders (
+@@ -97,6 +99,7 @@ final class OrderStore {
+       """)
+     try? exec("CREATE TABLE IF NOT EXISTS session (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+     try? exec("INSERT OR IGNORE INTO session (key, value) VALUES ('cart', '{\"items\":3,\"currency\":\"EUR\"}')")
++    sqlite3_open_v2(path, &readDb, SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX, nil)
+   }
+ 
+   func persistOrders(_ orders: [[String: Any]], progress: (Int) -> Void) throws -> [String: Any] {
+@@ -109,6 +112,23 @@ final class OrderStore {
+       "INSERT OR REPLACE INTO orders (id, customer, total, status, payload, digest, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+     )
+     defer { sqlite3_finalize(statement) }
++    try exec("BEGIN IMMEDIATE")
++    do {
++      try insert(orders, with: statement, progress: progress)
++      try exec("COMMIT")
++    } catch {
++      try? exec("ROLLBACK")
++      throw error
++    }
++    progress(orders.count)
++    return [
++      "rows": orders.count,
++      "durationMs": (CFAbsoluteTimeGetCurrent() - started) * 1000,
++      "thread": Thread.current.isMainThread ? "main" : "SyncWorker",
++    ]
++  }
++
++  private func insert(_ orders: [[String: Any]], with statement: OpaquePointer?, progress: (Int) -> Void) throws {
+     for (index, order) in orders.enumerated() {
+       let json = try JSONSerialization.data(withJSONObject: order, options: [.sortedKeys])
+       let sealed = try AES.GCM.seal(json, using: key).combined ?? Data()
+@@ -130,25 +150,19 @@ final class OrderStore {
+         progress(index)
+       }
+     }
+-    progress(orders.count)
+-    return [
+-      "rows": orders.count,
+-      "durationMs": (CFAbsoluteTimeGetCurrent() - started) * 1000,
+-      "thread": Thread.current.isMainThread ? "main" : "SyncWorker",
+-    ]
+   }
+ 
+   func readSession() throws -> [String: Any] {
+     let interval = orderStorageSignposter.beginInterval("OrderStore.readSession")
+     defer { orderStorageSignposter.endInterval("OrderStore.readSession", interval) }
+     let started = CFAbsoluteTimeGetCurrent()
+-    connectionLock.lock()
+-    defer { connectionLock.unlock() }
+-    let countStatement = try prepare("SELECT COUNT(*) FROM orders")
++    readLock.lock()
++    defer { readLock.unlock() }
++    let countStatement = try prepare("SELECT COUNT(*) FROM orders", on: readDb)
+     defer { sqlite3_finalize(countStatement) }
+     sqlite3_step(countStatement)
+     let count = sqlite3_column_int64(countStatement, 0)
+-    let sessionStatement = try prepare("SELECT value FROM session WHERE key = 'cart'")
++    let sessionStatement = try prepare("SELECT value FROM session WHERE key = 'cart'", on: readDb)
+     defer { sqlite3_finalize(sessionStatement) }
+     var cart = ""
+     if sqlite3_step(sessionStatement) == SQLITE_ROW, let text = sqlite3_column_text(sessionStatement, 0) {
+@@ -187,10 +201,11 @@ final class OrderStore {
+     }
+   }
+ 
+-  private func prepare(_ sql: String) throws -> OpaquePointer? {
++  private func prepare(_ sql: String, on connection: OpaquePointer? = nil) throws -> OpaquePointer? {
++    let target = connection ?? db
+     var statement: OpaquePointer?
+-    guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else {
+-      throw OrderStoreError.sqlite(lastError())
++    guard sqlite3_prepare_v2(target, sql, -1, &statement, nil) == SQLITE_OK else {
++      throw OrderStoreError.sqlite(String(cString: sqlite3_errmsg(target)))
+     }
+     return statement
+   }

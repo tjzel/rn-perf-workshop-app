@@ -1,0 +1,28 @@
+version: 2
+requires:
+  platform: android
+steps:
+  - echo: Restart Workshop Ops. Expect the scenario launcher
+  - launch: com.swmansion.workshopops
+  - await: { visible: { id: m2-d3 }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: Open Live Search & Filter (first render filters and sorts 5000 items on the JS thread)
+  - tap: { id: m2-d3 }
+  - await: { visible: { id: search-input }, timeout: 30000 }
+  - echo: Type a query; every keystroke re-renders the dashboard and re-runs filtering
+  - tap: { id: search-input }
+  - tool: keyboard
+    args:
+      text: drill 4
+  - await: { text: { in: { id: search-input }, equals: drill 4 }, timeout: 30000 }
+  - echo: Close the keyboard and go back to the launcher
+  - wait: 2000
+  - tool: button
+    args:
+      button: back
+  - wait: 1000
+  - tool: button
+    args:
+      button: back
+  - await: { visible: { id: m2-d3 }, timeout: 20000 }
+  - await: { idle: true }

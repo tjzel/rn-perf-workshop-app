@@ -1,0 +1,9 @@
+{
+  "name": "order-storage",
+  "version": "0.1.0",
+  "description": "Workshop order storage on SQLite (defects D5 and D10)",
+  "main": "src/index.ts",
+  "license": "MIT",
+  "author": "Workshop",
+  "homepage": "https://github.com/software-mansion"
+}

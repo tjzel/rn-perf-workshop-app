@@ -1,0 +1,9 @@
+{
+  "name": "pricing-engine",
+  "version": "0.1.0",
+  "description": "Workshop pricing engine (defect D6)",
+  "main": "src/index.ts",
+  "license": "MIT",
+  "author": "Workshop",
+  "homepage": "https://github.com/software-mansion"
+}

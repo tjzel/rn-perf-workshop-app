@@ -1,0 +1,62 @@
+diff --git a/modules/order-storage/android/src/main/java/expo/modules/orderstorage/OrderStorageModule.kt b/modules/order-storage/android/src/main/java/expo/modules/orderstorage/OrderStorageModule.kt
+index 59eecc1..305f7a8 100644
+--- a/modules/order-storage/android/src/main/java/expo/modules/orderstorage/OrderStorageModule.kt
++++ b/modules/order-storage/android/src/main/java/expo/modules/orderstorage/OrderStorageModule.kt
+@@ -56,7 +56,7 @@ class OrderStorageModule : Module() {
+ 
+     AsyncFunction("readCachedSession") {
+       OrderStore.readSession()
+-    }.runOnQueue(Queues.MAIN)
++    }
+ 
+     AsyncFunction("persistProductCache") { snapshot: String ->
+       ProductCacheWriter.persist(context, snapshot)
+@@ -100,7 +100,7 @@ object OrderStore {
+     file.parentFile?.mkdirs()
+     path = file.absolutePath
+     val database = SQLiteDatabase.openOrCreateDatabase(file, null)
+-    database.rawQuery("PRAGMA journal_mode = DELETE", null).use { it.moveToFirst() }
++    database.enableWriteAheadLogging()
+     database.execSQL("PRAGMA synchronous = FULL")
+     database.execSQL(
+       """
+@@ -125,7 +125,7 @@ object OrderStore {
+     synchronized(connectionLock) {
+       Trace.beginSection("OrderStore.persistOrders")
+       try {
+-        insertUnbatched(orders, progress)
++        insertBatched(orders, progress)
+       } finally {
+         Trace.endSection()
+       }
+@@ -138,8 +138,18 @@ object OrderStore {
+     )
+   }
+ 
+-  private fun insertUnbatched(orders: List<Map<String, Any?>>, progress: (Int) -> Unit) {
++  private fun insertBatched(orders: List<Map<String, Any?>>, progress: (Int) -> Unit) {
+     val database = requireNotNull(db)
++    database.beginTransaction()
++    try {
++      insertAll(database, orders, progress)
++      database.setTransactionSuccessful()
++    } finally {
++      database.endTransaction()
++    }
++  }
++
++  private fun insertAll(database: SQLiteDatabase, orders: List<Map<String, Any?>>, progress: (Int) -> Unit) {
+     val statement = database.compileStatement(
+       "INSERT OR REPLACE INTO orders (id, customer, total, status, payload, digest, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+     )
+@@ -165,9 +175,7 @@ object OrderStore {
+     val started = SystemClock.elapsedRealtime()
+     Trace.beginSection("OrderStore.readSession")
+     try {
+-      return synchronized(connectionLock) {
+-        querySession(started)
+-      }
++      return querySession(started)
+     } finally {
+       Trace.endSection()
+     }

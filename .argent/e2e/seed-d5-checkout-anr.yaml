@@ -1,0 +1,26 @@
+version: 2
+requires:
+  platform: android
+steps:
+  - echo: Restart Workshop Ops. Expect the scenario launcher
+  - launch: com.swmansion.workshopops
+  - await: { visible: { id: m2-d5 }, timeout: 20000 }
+  - await: { idle: true }
+  - echo: Open Order Sync & Checkout
+  - tap: { id: m2-d5 }
+  - await: { visible: { id: stall-main }, timeout: 30000 }
+  - echo: Start the D5 freeze (background SQLite sync holds the lock; Main thread waits on it)
+  - tap: { id: stall-main }
+  - echo: Queue real input events with adb while Main is blocked, so Android's 5 s input-dispatch ANR fires (Argent taps do not start that timer)
+  - script: { path: ../scripts/android-pending-input-taps.mjs, timeout: 30000 }
+  - await: { visible: { id: "android:id/aerr_close" }, timeout: 15000 }
+  - echo: Close the app from the ANR dialog so Android records an ANR exit for Sentry
+  - tap: { id: "android:id/aerr_close" }
+  - echo: Relaunch so sentry-android reads ApplicationExitInfo and sends the ANR event
+  - wait: 2000
+  - tool: restart-app
+    args:
+      bundleId: com.swmansion.workshopops
+  - await: { visible: { id: m2-d5 }, timeout: 20000 }
+  - wait: 8000
+  - assert: { visible: { id: m2-d5 } }

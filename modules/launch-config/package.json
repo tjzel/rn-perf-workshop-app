@@ -1,0 +1,9 @@
+{
+  "name": "launch-config",
+  "version": "0.1.0",
+  "description": "Reads workshop launch configuration from launch arguments (iOS) and intent extras (Android)",
+  "main": "src/index.ts",
+  "license": "MIT",
+  "author": "Workshop",
+  "homepage": "https://github.com/software-mansion"
+}

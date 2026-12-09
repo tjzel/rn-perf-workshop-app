@@ -1,0 +1,30 @@
+diff --git a/modules/pricing-engine/android/src/main/java/expo/modules/pricingengine/PricingEngineModule.kt b/modules/pricing-engine/android/src/main/java/expo/modules/pricingengine/PricingEngineModule.kt
+index cc2f129..1473f61 100644
+--- a/modules/pricing-engine/android/src/main/java/expo/modules/pricingengine/PricingEngineModule.kt
++++ b/modules/pricing-engine/android/src/main/java/expo/modules/pricingengine/PricingEngineModule.kt
+@@ -22,6 +22,10 @@ class PricingEngineModule : Module() {
+     Function("getFeatureFlag") { key: String ->
+       rules.flag(key)
+     }
++
++    AsyncFunction("calculateCart") { prices: DoubleArray, quantities: IntArray ->
++      rules.cart(prices, quantities)
++    }
+   }
+ }
+ 
+@@ -43,6 +47,14 @@ class PricingRules {
+ 
+   fun flag(key: String): Boolean = onRulesThread { key.isNotEmpty() }
+ 
++  fun cart(prices: DoubleArray, quantities: IntArray): Map<String, Any> {
++    var total = 0.0
++    prices.forEachIndexed { index, price ->
++      total += price * quantities.getOrElse(index) { 0 }
++    }
++    return mapOf("total" to total, "lines" to prices.size)
++  }
++
+   private fun <T> onRulesThread(block: () -> T): T = rulesExecutor.submit(Callable { block() }).get()
+ 
+   private fun countFields(value: Any?): Int = when (value) {

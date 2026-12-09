@@ -1,0 +1,32 @@
+version: 2
+requires:
+  platform:
+    - ios
+    - android
+executionPrerequisite: Live Search & Filter (/search) is open with an empty query, no facets selected, the results tab active and comfortable density
+steps:
+  - await: { visible: { id: search-input }, timeout: 30000 }
+  - echo: "Type a query. Baseline: every keystroke re-renders all 300 ResultRows and runs filterAndSort"
+  - tap: { id: search-input }
+  - tool: keyboard
+    args:
+      text: kit
+      delayMs: 300
+  - await: { text: { in: { id: search-input }, equals: kit }, timeout: 30000 }
+  - echo: Submit to close the keyboard so it does not cover the tabs
+  - tool: keyboard
+    args:
+      key: enter
+  - echo: Toggle the Kitchen facet (filter update)
+  - tap: { id: facet-Kitchen }
+  - await: { visible: { id: search-tab-facets }, timeout: 10000 }
+  - echo: Switch to the facets tab, then back to results (baseline unmounts and remounts the 300 rows)
+  - tap: { id: search-tab-facets }
+  - await: { visible: { text: "Kitchen: 688" }, timeout: 10000 }
+  - tap: { id: search-tab-results }
+  - await: { visible: { id: search-result-1238 }, timeout: 10000 }
+  - echo: Toggle density twice (baseline re-runs the SummaryStrip effect and sends duplicate [analytics] events)
+  - tap: { id: toggle-density }
+  - await: { text: { in: { id: toggle-density }, equals: compact }, timeout: 10000 }
+  - tap: { id: toggle-density }
+  - await: { text: { in: { id: toggle-density }, equals: comfortable }, timeout: 10000 }

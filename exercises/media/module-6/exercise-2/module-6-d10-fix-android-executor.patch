@@ -1,0 +1,44 @@
+From 259c6c16db9f4e7cdde7e55554bdf421d121c363 Mon Sep 17 00:00:00 2001
+From: proof-m6b <tzelawski@gmail.com>
+Date: Tue, 8 Dec 2026 21:17:25 +0100
+Subject: [PATCH] Run persistProductCache on a dedicated executor on Android
+
+---
+ .../modules/orderstorage/OrderStorageModule.kt     | 14 ++++++++++++--
+ 1 file changed, 12 insertions(+), 2 deletions(-)
+
+diff --git a/modules/order-storage/android/src/main/java/expo/modules/orderstorage/OrderStorageModule.kt b/modules/order-storage/android/src/main/java/expo/modules/orderstorage/OrderStorageModule.kt
+index ade1b0d..03c8c4f 100644
+--- a/modules/order-storage/android/src/main/java/expo/modules/orderstorage/OrderStorageModule.kt
++++ b/modules/order-storage/android/src/main/java/expo/modules/orderstorage/OrderStorageModule.kt
+@@ -25,6 +25,10 @@ class OrderStorageModule : Module() {
+     Thread(runnable, "SyncWorker")
+   }
+ 
++  private val cacheExecutor = Executors.newSingleThreadExecutor { runnable ->
++    Thread(runnable, "ProductCacheWriter")
++  }
++
+   private val context: Context
+     get() = requireNotNull(appContext.reactContext)
+ 
+@@ -58,8 +62,14 @@ class OrderStorageModule : Module() {
+       OrderStore.readSession()
+     }.runOnQueue(Queues.MAIN)
+ 
+-    AsyncFunction("persistProductCache") { snapshot: String ->
+-      ProductCacheWriter.persist(context, snapshot)
++    AsyncFunction("persistProductCache") { snapshot: String, promise: Promise ->
++      cacheExecutor.execute {
++        try {
++          promise.resolve(ProductCacheWriter.persist(context, snapshot))
++        } catch (error: Exception) {
++          promise.reject("ERR_PRODUCT_CACHE", error.message, error)
++        }
++      }
+     }
+ 
+     AsyncFunction("resetStore") {
+-- 
+2.54.0 (Apple Git-157)
+
