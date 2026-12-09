@@ -1,8 +1,0 @@
-version: 2
-requires:
-  platform:
-    - ios
-    - android
-steps:
-  - run: m4-search-open
-  - run: m4-search-interactions

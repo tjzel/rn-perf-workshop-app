@@ -25,10 +25,10 @@ Debugging Workshop.
 
     ```bash
     # iOS simulator
-    EXPO_PUBLIC_API_URL=http://localhost:4600 npx expo run:ios
+    npx expo run:ios
 
-    # Android emulator (for a USB device, run: adb reverse tcp:4600 tcp:4600 and use http://localhost:4600)
-    EXPO_PUBLIC_API_URL=http://10.0.2.2:4600 npx expo run:android
+    # Android emulator (for a USB device, run: adb reverse tcp:4600 tcp:4600 and prefix with EXPO_PUBLIC_API_URL=http://localhost:4600)
+    npx expo run:android
     ```
 
     If `pod install` fails during `expo run:ios` with

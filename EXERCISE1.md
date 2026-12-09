@@ -4,15 +4,6 @@ Fix image decoding and broken Fabric View Flattening in
 `src/scenarios/catalog/catalog-feed-screen.tsx` first, then benchmark at least two list setups on
 the exact same Argent fast-scroll E2E test.
 
-## Compatible Targets
-
-| Target                  | Status        | Notes                                                                                        |
-| ----------------------- | ------------- | -------------------------------------------------------------------------------------------- |
-| iOS simulator           | Supported     | Uses `footprint <pid>` for memory and `native-find-views` for view counts; includes iOS step |
-| Physical iPhone         | Not supported | Argent React/Native profilers and `native-find-views` require an iOS simulator               |
-| Android emulator        | Supported     | Uses `dumpsys meminfo` for memory and Android Studio Layout Inspector for view counts        |
-| Physical Android device | Supported     | Best for final list benchmarks (validate on Release); needs `adb reverse tcp:4600 tcp:4600`  |
-
 ## Setup
 
 1. Switch to the Chapter 5 branch (no native rebuild needed—Metro reload only; if you start from a
@@ -36,8 +27,8 @@ the exact same Argent fast-scroll E2E test.
     run the same Argent MCP tool for you. Only recording a new E2E test (Step 1) must be done by
     your coding agent.
 
-4. In the app, tap **`D2  Heavy list rows & unresized images`** (`Catalog Feed`) to see the screen,
-   and open `src/scenarios/catalog/catalog-feed-screen.tsx`.
+4. In the app, tap **Catalog scrolling & images** (`Catalog Feed`) to see the screen, and open
+   `src/scenarios/catalog/catalog-feed-screen.tsx`.
 
 ## Steps
 
@@ -46,16 +37,14 @@ the exact same Argent fast-scroll E2E test.
 1. Prompt your coding agent (with Argent MCP connected) to record two E2E files live so `launch:`
    stays separate from the profiled scroll steps (do **not** tap the app manually while recording):
 
-    > "Using Argent MCP live recording (`e2e-start-recording` → `e2e-add-step` →
-    > `e2e-finish-recording`), record two E2E files for `com.swmansion.workshopops`:
-    >
-    > 1. Standalone setup `.argent/e2e/m5-catalog-open.yaml`: `restart-app` (`launch:`), wait for
-    >    `testID="m5-d2"`, tap `m5-d2`, and wait for `testID="catalog-row-174"`.
-    > 2. Interaction fragment `.argent/e2e/m5-catalog-scroll.yaml` (no `launch:`; set the open flow
-    >    as `executionPrerequisite`): wait for `testID="catalog-row-174"`, run 6–8 fast upward
-    >    swipes over the list, and wait for `idle: true`.
-    >
-    > Do not write YAML from memory."
+    ```text
+    Using Argent MCP live recording (e2e-start-recording -> e2e-add-step -> e2e-finish-recording), record two E2E files for com.swmansion.workshopops:
+
+    1. Standalone setup .argent/e2e/m5-catalog-open.yaml: restart-app (launch:), wait for testID="m5-d2", tap m5-d2, and wait for testID="catalog-row-174".
+    2. Interaction fragment .argent/e2e/m5-catalog-scroll.yaml (no launch:; set the open flow as executionPrerequisite): wait for testID="catalog-row-174", run 6-8 fast upward swipes over the list, and wait for idle: true.
+
+    Do not write YAML from memory.
+    ```
 
 2. Replay both files from your terminal:
 
@@ -152,8 +141,8 @@ Edit `CatalogRow` in `src/scenarios/catalog/catalog-feed-screen.tsx`:
    1.4, 2–3 passes) and memory check (Step 1.5), and compare against baseline with
    `argent run profiler-load`.
 
-For the exact before/after code and standalone `.diff` patches (including Option A below), see
-[EXERCISE1-DIFF.md](./EXERCISE1-DIFF.md). To apply both patches in order:
+To apply both patches in order (images + flattening, then Option A tuned `FlatList`) and inspect the
+changes in your IDE (or with `git diff`):
 
 ```bash
 git apply diffs/exercise-1/01-d2-images-and-flattening.diff diffs/exercise-1/02-d2-tuned-flatlist.diff
@@ -214,31 +203,3 @@ native package requires rebuilding the dev build with `npx expo run:ios` or
       `m5-catalog-scroll` replay across render time, memory, and blank cells in the screen
       recording. _(Validate final production choices on a physical mid-range Android Release
       build.)_
-
-### Reference media (iOS simulator and Android emulator)
-
-Captured on an iOS simulator and an Android emulator (Debug builds) on a heavily loaded machine;
-values on your machine will differ. File details:
-[`media/module-5/exercise-1/MANIFEST.md`](media/module-5/exercise-1/MANIFEST.md).
-
-|                               | Before (`module-5`)                                                                                                                                                 | After (Step 2 fix)                                                                                                                                                |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| iOS (Instruments Allocations) | <img src="media/module-5/exercise-1/module-5-exercise-1-ios-before-instruments.png" alt="Instruments Allocations before the fix" width="380">                       | <img src="media/module-5/exercise-1/module-5-exercise-1-ios-after-instruments.png" alt="Instruments Allocations after the fix" width="380">                       |
-| Android (Android Studio)      | <img src="media/module-5/exercise-1/module-5-exercise-1-android-before-android-studio.png" alt="Android Studio memory and janky frames before the fix" width="380"> | <img src="media/module-5/exercise-1/module-5-exercise-1-android-after-android-studio.png" alt="Android Studio memory and janky frames after the fix" width="380"> |
-
-Videos (left before, right after, same 7-flick scroll):
-[iOS](media/module-5/exercise-1/module-5-exercise-1-ios-before-after.mp4),
-[Android](media/module-5/exercise-1/module-5-exercise-1-android-before-after.mp4).
-
-Memory right after the last swipe of the scroll flow, 3 fresh launches each:
-
-| Metric                    | Before median / mean / sd  | After median / mean / sd    |
-| ------------------------- | -------------------------- | --------------------------- |
-| iOS `phys_footprint` (MB) | 478 / 470.7 / 22.9         | 509 / 491.3 / 36.8          |
-| Android `TOTAL PSS` (KB)  | 964512 / 967813.3 / 8711.5 | 603807 / 602367.3 / 10148.4 |
-
-- iOS `phys_footprint` did not drop with the fix in these runs, while the Allocations
-  `VM: CG Raster Data` dropped from 490.88 MiB to 28.75 MiB.
-- Android jank during the scroll: before 35 janky frames (median 108 ms, mean 112.1 ms, standard
-  deviation 51.8 ms); after 11 (median 34 ms, mean 33.2 ms, standard deviation 11.9 ms).
-- iOS native views in `catalog-row-174`: 22 before, 15 after (`RCTViewComponentView` 10 → 3).

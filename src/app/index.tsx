@@ -6,9 +6,9 @@ type Entry = { defect: DefectId; screen: string; href: Href };
 type WorkshopModule = { number: number; title: string; entries: Entry[] };
 
 const DEFECTS = {
-    D2: "Heavy list rows & unresized images",
-    D8: "Gestures on JS thread & heavy SVG chart",
-    D9: "Heavy screen mount on navigation push",
+    D2: "Catalog scrolling & images",
+    D8: "Sheet drag & chart jank",
+    D9: "Slow product screen transition",
 };
 
 const MODULE_COLORS: Record<number, string> = {
@@ -82,8 +82,6 @@ export default function LauncherScreen() {
                                         testID={testID}
                                     >
                                         <Text style={styles.cardTitle}>
-                                            <Text style={{ color: accent }}>{entry.defect}</Text>
-                                            {"  "}
                                             {DEFECTS[entry.defect]}
                                         </Text>
                                         <Text style={styles.cardDetail}>{entry.screen}</Text>
@@ -111,11 +109,7 @@ export default function LauncherScreen() {
                                     ]}
                                     testID={testID}
                                 >
-                                    <Text style={styles.cardTitle}>
-                                        <Text style={{ color: accent }}>{entry.defect}</Text>
-                                        {"  "}
-                                        {DEFECTS[entry.defect]}
-                                    </Text>
+                                    <Text style={styles.cardTitle}>{DEFECTS[entry.defect]}</Text>
                                     <Text style={styles.cardDetail}>{entry.screen}</Text>
                                 </Pressable>
                             );
