@@ -6,10 +6,10 @@ type Entry = { defect: DefectId; screen: string; href: Href };
 type WorkshopModule = { number: number; title: string; entries: Entry[] };
 
 const DEFECTS = {
-    D1: "Sequential & duplicate API requests",
-    D2: "Heavy list rows & unresized images",
-    D3: "Shared Context re-rendering all rows",
-    D5: "SQLite lock blocking the Main thread",
+    D1: "Slow catalog loading",
+    D2: "Catalog scrolling & images",
+    D3: "Slow search & filter",
+    D5: "Checkout freeze during sync",
 };
 
 const MODULE_COLORS: Record<number, string> = {
@@ -88,8 +88,6 @@ export default function LauncherScreen() {
                                         testID={testID}
                                     >
                                         <Text style={styles.cardTitle}>
-                                            <Text style={{ color: accent }}>{entry.defect}</Text>
-                                            {"  "}
                                             {DEFECTS[entry.defect]}
                                         </Text>
                                         <Text style={styles.cardDetail}>{entry.screen}</Text>
@@ -117,11 +115,7 @@ export default function LauncherScreen() {
                                     ]}
                                     testID={testID}
                                 >
-                                    <Text style={styles.cardTitle}>
-                                        <Text style={{ color: accent }}>{entry.defect}</Text>
-                                        {"  "}
-                                        {DEFECTS[entry.defect]}
-                                    </Text>
+                                    <Text style={styles.cardTitle}>{DEFECTS[entry.defect]}</Text>
                                     <Text style={styles.cardDetail}>{entry.screen}</Text>
                                 </Pressable>
                             );

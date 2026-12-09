@@ -6,15 +6,6 @@ profile, then read the captured reports and raw traces.
 **Target defect:** **D3 (Shared Context re-rendering all rows)** on `/search`. Just investigate this
 time, we'll fix it later.
 
-## Compatible Targets
-
-| Target                  | Status        | Notes                                                                        |
-| ----------------------- | ------------- | ---------------------------------------------------------------------------- |
-| iOS simulator           | Supported     | Full Argent E2E, video, and React + Native profiling                         |
-| Physical iPhone         | Not supported | Argent React/Native profilers and debugger require an iOS simulator          |
-| Android emulator        | Supported     | `argent e2e run` can time out on slow emulators; use iOS or physical Android |
-| Physical Android device | Supported     | Needs `adb reverse tcp:4600 tcp:4600`                                        |
-
 ## Setup
 
 1. Switch to the Chapter 2 branch:
@@ -33,10 +24,10 @@ time, we'll fix it later.
 
     ```bash
     # iOS simulator
-    EXPO_PUBLIC_API_URL=http://localhost:4600 npx expo run:ios
+    npx expo run:ios
 
-    # Android emulator (for a USB device, run: adb reverse tcp:4600 tcp:4600 and use http://localhost:4600)
-    EXPO_PUBLIC_API_URL=http://10.0.2.2:4600 npx expo run:android
+    # Android emulator (for a USB device, run: adb reverse tcp:4600 tcp:4600 and prefix with EXPO_PUBLIC_API_URL=http://localhost:4600)
+    npx expo run:android
     ```
 
     If `pod install` fails during `expo run:ios` with
@@ -63,32 +54,19 @@ connected, and keep one fact clear in your prompt: **Sentry does not show which 
 re-rendered or why**. Tell the agent to reproduce and profile locally with Argent rather than
 guessing from Sentry alone:
 
-> "Read the exported D3 Sentry issue in `sentry-exports/d3-search-js-hang-issue.json` (for
-> `/search`, launched from `Home` via `testID="m2-d3"`). Sentry shows a JS thread hang with `0`
-> frozen UI frames, but does not show which React components re-rendered or why.
->
-> Using Argent MCP for `com.swmansion.workshopops` (pick the booted simulator/emulator via
-> `list-devices`):
->
-> 1. Record two split E2E files live (`e2e-start-recording` → `e2e-add-step` →
->    `e2e-finish-recording`, never from memory):
->     - `.argent/e2e/m2-repro-d3-open.yaml`: `restart-app` (`launch:`), wait for `testID="m2-d3"`,
->       tap `m2-d3`, wait for `testID="search-input"`.
->     - `.argent/e2e/m2-repro-d3-type.yaml` (no `launch:`; set `executionPrerequisite` to a short
->       free-text note such as "m2-repro-d3-open has run"): wait for `testID="search-input"`, type
->       `"drill 4"` into `search-input`, check text, type `" pro"` into `search-input`, check text.
->       Do not wait for `idle: true` on `/search` (its 1-second counter never settles).
-> 2. Replay both files deterministically with `argent e2e run` to verify reproduction.
-> 3. Capture a **separate** screen video: replay `m2-repro-d3-open` first so `/search` starts clean,
->    then run `screen-recording-start` (`timeLimitSeconds: 75`) → replay `m2-repro-d3-type` →
->    `screen-recording-stop`. Never record video while profiling.
-> 4. In a separate pass with video off, open `/search` (`m2-repro-d3-open`), run
->    `react-profiler-start` + `native-profiler-start`, replay `m2-repro-d3-type`, stop React
->    **first** and then Native, and run `react-profiler-analyze`, `native-profiler-analyze`,
->    `profiler-combined-report`, `profiler-commit-query` (`render_counts`, `cascade_tree`,
->    `by_index`), and `profiler-cpu-query` (`component_cpu`).
-> 5. Summarize at least two concrete root-cause facts Sentry did not show, and print the saved
->    `reportFile`, `sessionFiles.cpuProfile` (`_cpu.json`), `traceFile`, and `.mp4` paths."
+```text
+Read the exported D3 Sentry issue in sentry-exports/d3-search-js-hang-issue.json (for /search, launched from Home via testID="m2-d3"). Sentry shows a JS thread hang with 0 frozen UI frames, but does not show which React components re-rendered or why.
+
+Using Argent MCP for com.swmansion.workshopops (pick the booted simulator/emulator via list-devices):
+
+1. Record two split E2E files live (e2e-start-recording -> e2e-add-step -> e2e-finish-recording, never from memory):
+   - .argent/e2e/m2-repro-d3-open.yaml: restart-app (launch:), wait for testID="m2-d3", tap m2-d3, wait for testID="search-input".
+   - .argent/e2e/m2-repro-d3-type.yaml (no launch:; set executionPrerequisite to a short free-text note such as "m2-repro-d3-open has run"): wait for testID="search-input", type "drill 4" into search-input, check text, type " pro" into search-input, check text. Do not wait for idle: true on /search (its 1-second counter never settles).
+2. Replay both files deterministically with argent e2e run to verify reproduction.
+3. Capture a separate screen video: replay m2-repro-d3-open first so /search starts clean, then run screen-recording-start (timeLimitSeconds: 75) -> replay m2-repro-d3-type -> screen-recording-stop. Never record video while profiling.
+4. In a separate pass with video off, open /search (m2-repro-d3-open), run react-profiler-start + native-profiler-start, replay m2-repro-d3-type, stop React first and then Native, and run react-profiler-analyze, native-profiler-analyze, profiler-combined-report, profiler-commit-query (render_counts, cascade_tree, by_index), and profiler-cpu-query (component_cpu).
+5. Summarize at least two concrete root-cause facts Sentry did not show, and print the saved reportFile, sessionFiles.cpuProfile (_cpu.json), traceFile, and .mp4 paths.
+```
 
 Notes:
 
