@@ -1,8 +1,8 @@
 diff --git a/src/scenarios/checkout/checkout-screen.tsx b/src/scenarios/checkout/checkout-screen.tsx
-index a34e3c8..1cfd6ed 100644
+index 87d6ae3..d887455 100644
 --- a/src/scenarios/checkout/checkout-screen.tsx
 +++ b/src/scenarios/checkout/checkout-screen.tsx
-@@ -36,10 +36,7 @@ export default function CheckoutScreen() {
+@@ -51,10 +51,7 @@ export default function CheckoutScreen() {
              .catch((error) => setLoadError(String(error)));
      }, [loadAttempt]);
  
@@ -14,7 +14,7 @@ index a34e3c8..1cfd6ed 100644
  
      async function startSync(rows: number) {
          setSyncRun((run) => run + 1);
-@@ -176,20 +173,39 @@ function SyncProgress({ run }: { run: number }) {
+@@ -223,20 +220,39 @@ function SyncProgress({ phase }: { phase: SyncPhase }) {
      );
  }
  

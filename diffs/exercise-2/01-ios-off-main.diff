@@ -1,0 +1,13 @@
+diff --git a/modules/order-storage/ios/OrderStorageModule.swift b/modules/order-storage/ios/OrderStorageModule.swift
+index 5c91ff5..8c4f41d 100644
+--- a/modules/order-storage/ios/OrderStorageModule.swift
++++ b/modules/order-storage/ios/OrderStorageModule.swift
+@@ -37,7 +37,7 @@ public class OrderStorageModule: Module {
+ 
+     AsyncFunction("readCachedSession") { () -> [String: Any] in
+       try self.store.readSession()
+-    }.runOnQueue(.main)
++    }
+ 
+     AsyncFunction("persistProductCache") { (snapshot: String) -> [String: Any] in
+       try ProductCacheWriter.persist(snapshot)

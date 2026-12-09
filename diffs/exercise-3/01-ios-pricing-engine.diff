@@ -1,5 +1,5 @@
 diff --git a/modules/pricing-engine/ios/PricingEngineModule.swift b/modules/pricing-engine/ios/PricingEngineModule.swift
-index f148e6f..d70106a 100644
+index f148e6f..3c9d1a4 100644
 --- a/modules/pricing-engine/ios/PricingEngineModule.swift
 +++ b/modules/pricing-engine/ios/PricingEngineModule.swift
 @@ -18,6 +18,10 @@ public class PricingEngineModule: Module {
@@ -13,13 +13,16 @@ index f148e6f..d70106a 100644
    }
  }
  
-@@ -41,6 +45,15 @@ final class PricingRules {
+@@ -41,6 +45,18 @@ final class PricingRules {
      rulesQueue.sync { !key.isEmpty }
    }
  
 +  func cart(prices: [Double], quantities: [Int]) -> [String: Any] {
++    guard flag("pricing") else {
++      return ["total": 0.0, "lines": prices.count]
++    }
 +    var total = 0.0
-+    for (index, price) in prices.enumerated() {
++    for (index, price) in prices.enumerated() where price > 0 {
 +      let quantity = index < quantities.count ? quantities[index] : 0
 +      total += price * Double(quantity)
 +    }

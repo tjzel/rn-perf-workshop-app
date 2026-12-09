@@ -33,7 +33,7 @@ export default function DiagnosticsScreen() {
                     ),
                 }}
             />
-            <Section title="D5: SQLite lock blocking the Main thread — sync batch rows">
+            <Section title="Order sync batch rows">
                 {ROW_PRESETS.map((rows) => (
                     <Chip
                         key={rows}
