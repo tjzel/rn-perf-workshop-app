@@ -148,10 +148,15 @@ before editing any code.
 ## What to Verify
 
 - [ ] You verified the real root cause directly in the raw native trace (Instruments / Perfetto) and
-      logs at the exact freeze timestamp, and rejected any misleading warnings or cheap re-renders
-      the AI ranked higher.
+      logs at the exact freeze timestamp.
 - [ ] Fixing **only** that verified cause removed the freeze in your before/after profile
       comparison.
+- [ ] Your agent fixed all issues:
+    - Removed `.runOnQueue(.main)` / `.runOnQueue(Queues.MAIN)` from
+      `OrderStorage.persistProductCache` (`modules/order-storage`) so cache persistence runs on a
+      background queue.
+    - Bounded/evicted entries in `src/scenarios/catalog/product-cache.ts` instead of serializing an
+      unbounded cache with `JSON.stringify` on re-entry.
 - [ ] **Android:** Check that the product content does not appear slower after the fix—Expo's
       default `AsyncFunction` queue is shared with `expo/fetch`, so a long write moved off Main
       without its own background executor can delay the product request.
