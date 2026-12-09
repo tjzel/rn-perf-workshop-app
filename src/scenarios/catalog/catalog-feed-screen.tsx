@@ -3,16 +3,8 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
-import {
-    API_URL,
-    fetchCatalog,
-    fetchConfig,
-    fetchPromotions,
-    refreshAuth,
-    type Product,
-} from "@/lib/api";
+import { API_URL, fetchCatalog, fetchConfig, refreshAuth, type Product } from "@/lib/api";
 import { useScenarioModule } from "@/lib/scenario-module";
-import { rememberProductVisit } from "@/scenarios/catalog/product-cache";
 
 type SortKey = "name" | "price" | "rating";
 
@@ -30,12 +22,10 @@ export default function CatalogScreen() {
         async function loadCatalog() {
             try {
                 await refreshAuth();
-                const config = await fetchConfig();
+                const [config, catalog] = await Promise.all([fetchConfig(), fetchCatalog()]);
                 setCurrency(config.currency);
                 setLocale(config.locale);
-                const catalog = await fetchCatalog();
                 setItems(catalog.items);
-                fetchPromotions().then((promotions) => console.log("promotions", promotions));
             } catch (loadError) {
                 setError(String(loadError));
             }
@@ -71,7 +61,6 @@ export default function CatalogScreen() {
                             currency={currency}
                             locale={locale}
                             onPress={() => {
-                                rememberProductVisit(item);
                                 router.push({
                                     pathname: "/catalog/product/[id]",
                                     params: module
@@ -88,14 +77,6 @@ export default function CatalogScreen() {
 }
 
 function CatalogHeader({ sortKey, onSort }: { sortKey: SortKey; onSort: (key: SortKey) => void }) {
-    const [flags, setFlags] = useState<string>("");
-
-    useEffect(() => {
-        refreshAuth()
-            .then(() => fetchConfig())
-            .then((config) => setFlags(config.locale));
-    }, []);
-
     return (
         <View style={styles.header}>
             {(["name", "price", "rating"] as const).map((key) => (
@@ -112,7 +93,6 @@ function CatalogHeader({ sortKey, onSort }: { sortKey: SortKey; onSort: (key: So
                     <Text style={sortKey === key ? styles.sortTextActive : undefined}>{key}</Text>
                 </Pressable>
             ))}
-            <Text style={styles.flags}>{flags}</Text>
         </View>
     );
 }
@@ -192,7 +172,6 @@ const styles = StyleSheet.create({
     },
     sortChipActive: { backgroundColor: "#1C2024" },
     sortTextActive: { color: "white", fontWeight: "600" },
-    flags: { marginLeft: "auto", color: "#80838D", fontSize: 12 },
     rowOuter: {
         backgroundColor: "#FFFFFF",
         borderBottomWidth: StyleSheet.hairlineWidth,

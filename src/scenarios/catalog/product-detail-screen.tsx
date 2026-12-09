@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
     ActivityIndicator,
@@ -15,13 +15,6 @@ import {
 import Svg, { Circle, Line, Polyline, Rect, Text as SvgText } from "react-native-svg";
 
 import { fetchProductDetail, type MetricPoint, type ProductDetail } from "@/lib/api";
-import { isDefectEnabled } from "@/lib/scenario-module";
-import { HeaderBadge } from "@/scenarios/catalog/header-badge";
-import {
-    markDetailLeft,
-    persistIfStale,
-    recordDetailPayload,
-} from "@/scenarios/catalog/product-cache";
 
 type Series = "views" | "orders" | "conversion";
 
@@ -34,8 +27,7 @@ const SLIDER_THUMB = 24;
 const priceFormatter = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
 
 export default function ProductDetailScreen() {
-    const { id, module } = useLocalSearchParams<{ id: string; module?: string }>();
-    const decoysEnabled = isDefectEnabled("d10", module);
+    const { id } = useLocalSearchParams<{ id: string }>();
     const [detail, setDetail] = useState<ProductDetail | null>(null);
     const [sheetHeight, setSheetHeight] = useState(SHEET_MIN);
     const [series, setSeries] = useState<Series[]>(["views", "orders"]);
@@ -46,20 +38,15 @@ export default function ProductDetailScreen() {
 
     useEffect(() => {
         let active = true;
-        if (decoysEnabled) {
-            persistIfStale();
-        }
         fetchProductDetail(Number(id)).then((payload) => {
             if (active) {
-                recordDetailPayload(payload);
                 setDetail(payload);
             }
         });
         return () => {
             active = false;
-            markDetailLeft();
         };
-    }, [id, decoysEnabled]);
+    }, [id]);
 
     const panResponder = useRef(
         PanResponder.create({
@@ -76,14 +63,9 @@ export default function ProductDetailScreen() {
         }),
     ).current;
 
-    const headerOptions = decoysEnabled ? (
-        <Stack.Screen options={{ headerRight: () => <HeaderBadge /> }} />
-    ) : null;
-
     if (!detail) {
         return (
             <>
-                {headerOptions}
                 <ActivityIndicator style={styles.loading} testID="product-loading" />
             </>
         );
@@ -96,7 +78,6 @@ export default function ProductDetailScreen() {
 
     return (
         <>
-            {headerOptions}
             <View style={styles.screen} testID="screen-product">
                 <ScrollView contentContainerStyle={styles.content}>
                     <Animated.View style={{ transform: [{ scale: headerScale }] }}>

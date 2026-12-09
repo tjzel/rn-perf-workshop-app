@@ -153,10 +153,10 @@ Edit `CatalogRow` in `src/scenarios/catalog/catalog-feed-screen.tsx`:
    `argent run profiler-load`.
 
 For the exact before/after code and standalone `.diff` patches (including Option A below), see
-[module-5-exercise-1-diff.md](./module-5-exercise-1-diff.md). To apply both patches in order:
+[EXERCISE1-DIFF.md](./EXERCISE1-DIFF.md). To apply both patches in order:
 
 ```bash
-git apply exercises/diffs/module-5-exercise-1/01-d2-images-and-flattening.diff exercises/diffs/module-5-exercise-1/02-d2-tuned-flatlist.diff
+git apply diffs/exercise-1/01-d2-images-and-flattening.diff diffs/exercise-1/02-d2-tuned-flatlist.diff
 ```
 
 ### 3. Benchmark At Least Two List Setups on the Same Scroll YAML

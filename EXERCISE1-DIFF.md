@@ -1,7 +1,6 @@
 # Module 5 — Exercise 1 Reference Changes (D2)
 
-Exact before/after code for Steps 2 and 3 (Option A) of
-[module-5-exercise-1.md](./module-5-exercise-1.md) in
+Exact before/after code for Steps 2 and 3 (Option A) of [EXERCISE1.md](./EXERCISE1.md) in
 `src/scenarios/catalog/catalog-feed-screen.tsx`.
 
 Why `/catalog` burns memory and drops frames while scrolling:
@@ -130,10 +129,10 @@ function CatalogRow(props: {
 ```
 
 **Apply Step 2 with a patch**
-([01-d2-images-and-flattening.diff](./diffs/module-5-exercise-1/01-d2-images-and-flattening.diff)):
+([01-d2-images-and-flattening.diff](./diffs/exercise-1/01-d2-images-and-flattening.diff)):
 
 ```bash
-git apply exercises/diffs/module-5-exercise-1/01-d2-images-and-flattening.diff
+git apply diffs/exercise-1/01-d2-images-and-flattening.diff
 ```
 
 ---
@@ -176,10 +175,10 @@ const ROW_HEIGHT = 128;
 ```
 
 **Apply Option A on top of Step 2 with a patch**
-([02-d2-tuned-flatlist.diff](./diffs/module-5-exercise-1/02-d2-tuned-flatlist.diff)):
+([02-d2-tuned-flatlist.diff](./diffs/exercise-1/02-d2-tuned-flatlist.diff)):
 
 ```bash
-git apply exercises/diffs/module-5-exercise-1/02-d2-tuned-flatlist.diff
+git apply diffs/exercise-1/02-d2-tuned-flatlist.diff
 ```
 
 ---
@@ -189,6 +188,6 @@ git apply exercises/diffs/module-5-exercise-1/02-d2-tuned-flatlist.diff
 Because both patches modify `src/scenarios/catalog/catalog-feed-screen.tsx`, apply them in order:
 
 ```bash
-git apply exercises/diffs/module-5-exercise-1/01-d2-images-and-flattening.diff
-git apply exercises/diffs/module-5-exercise-1/02-d2-tuned-flatlist.diff
+git apply diffs/exercise-1/01-d2-images-and-flattening.diff
+git apply diffs/exercise-1/02-d2-tuned-flatlist.diff
 ```
