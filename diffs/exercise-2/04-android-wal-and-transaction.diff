@@ -1,16 +1,7 @@
 diff --git a/modules/order-storage/android/src/main/java/expo/modules/orderstorage/OrderStorageModule.kt b/modules/order-storage/android/src/main/java/expo/modules/orderstorage/OrderStorageModule.kt
-index 59eecc1..305f7a8 100644
+index 98d3f22..305f7a8 100644
 --- a/modules/order-storage/android/src/main/java/expo/modules/orderstorage/OrderStorageModule.kt
 +++ b/modules/order-storage/android/src/main/java/expo/modules/orderstorage/OrderStorageModule.kt
-@@ -56,7 +56,7 @@ class OrderStorageModule : Module() {
- 
-     AsyncFunction("readCachedSession") {
-       OrderStore.readSession()
--    }.runOnQueue(Queues.MAIN)
-+    }
- 
-     AsyncFunction("persistProductCache") { snapshot: String ->
-       ProductCacheWriter.persist(context, snapshot)
 @@ -100,7 +100,7 @@ object OrderStore {
      file.parentFile?.mkdirs()
      path = file.absolutePath

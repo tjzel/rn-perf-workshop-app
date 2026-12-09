@@ -6,9 +6,8 @@ type Entry = { defect: DefectId; screen: string; href: Href };
 type WorkshopModule = { number: number; title: string; entries: Entry[] };
 
 const DEFECTS = {
-    D5: "SQLite lock blocking the Main thread",
-    D6: "Main thread vs. JS thread freeze",
-    D7: "Synchronous per-item JSI calls",
+    D5: "Checkout freeze during sync",
+    D7: "Slow cart pricing",
 };
 
 const MODULE_COLORS: Record<number, string> = {
@@ -22,11 +21,6 @@ const MODULES: WorkshopModule[] = [
         entries: [
             {
                 defect: "D5",
-                screen: "Order Sync & Checkout",
-                href: { pathname: "/checkout", params: { module: "3" } },
-            },
-            {
-                defect: "D6",
                 screen: "Order Sync & Checkout",
                 href: { pathname: "/checkout", params: { module: "3" } },
             },
@@ -82,8 +76,6 @@ export default function LauncherScreen() {
                                         testID={testID}
                                     >
                                         <Text style={styles.cardTitle}>
-                                            <Text style={{ color: accent }}>{entry.defect}</Text>
-                                            {"  "}
                                             {DEFECTS[entry.defect]}
                                         </Text>
                                         <Text style={styles.cardDetail}>{entry.screen}</Text>
@@ -111,11 +103,7 @@ export default function LauncherScreen() {
                                     ]}
                                     testID={testID}
                                 >
-                                    <Text style={styles.cardTitle}>
-                                        <Text style={{ color: accent }}>{entry.defect}</Text>
-                                        {"  "}
-                                        {DEFECTS[entry.defect]}
-                                    </Text>
+                                    <Text style={styles.cardTitle}>{DEFECTS[entry.defect]}</Text>
                                     <Text style={styles.cardDetail}>{entry.screen}</Text>
                                 </Pressable>
                             );

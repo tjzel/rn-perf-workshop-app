@@ -1,7 +1,15 @@
 import OrderStorage, { type SyncProgressEvent } from "order-storage";
 import PricingEngine from "pricing-engine";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+    ActivityIndicator,
+    Platform,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
+} from "react-native";
 
 import { ThreadIndicators } from "@/components/thread-indicators";
 import { API_URL, fetchCartProducts, fetchOrderHistory, type Product } from "@/lib/api";
@@ -9,31 +17,37 @@ import { getFixtures } from "@/lib/fixtures";
 import { isDefectEnabled, useScenarioModule } from "@/lib/scenario-module";
 
 type CartLine = { product: Product; quantity: number };
+type SyncPhase = "idle" | "fetching" | "writing" | "done";
 type Totals = {
     total: number;
     nativeCalls: number;
     durationMs: number;
 };
 
-const CART_SIZE = 300;
-const JS_STALL_MS = 3000;
+const FETCH_CART_SIZE = 300;
+const CART_SIZE = Platform.OS === "ios" ? 1500 : 300;
 
 export default function CheckoutScreen() {
     const nativePricing = isDefectEnabled("d7", useScenarioModule());
     const [cart, setCart] = useState<CartLine[]>([]);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [loadAttempt, setLoadAttempt] = useState(0);
+    const [syncPhase, setSyncPhase] = useState<SyncPhase>("idle");
     const [syncState, setSyncState] = useState("idle");
     const [checkoutState, setCheckoutState] = useState("");
-    const [stallState, setStallState] = useState("");
     const [syncRun, setSyncRun] = useState(0);
     const [storeInfo] = useState(() => OrderStorage.getStoreInfo());
 
     useEffect(() => {
-        fetchCartProducts(CART_SIZE)
-            .then(({ items }) =>
-                setCart(items.map((product, index) => ({ product, quantity: (index % 4) + 1 }))),
-            )
+        fetchCartProducts(FETCH_CART_SIZE)
+            .then(({ items }) => {
+                const lines: CartLine[] = [];
+                for (let index = 0; index < CART_SIZE; index++) {
+                    const product = items[index % items.length];
+                    lines.push({ product, quantity: (index % 4) + 1 });
+                }
+                setCart(lines);
+            })
             .catch((error) => setLoadError(String(error)));
     }, [loadAttempt]);
 
@@ -41,12 +55,29 @@ export default function CheckoutScreen() {
 
     async function startSync(rows: number) {
         setSyncRun((run) => run + 1);
+        setSyncPhase("fetching");
         setSyncState(`fetching ${rows} orders`);
-        const { orders } = await fetchOrderHistory(rows);
+        let orders;
+        try {
+            ({ orders } = await fetchOrderHistory(rows));
+        } catch (error) {
+            setSyncPhase("idle");
+            setSyncState(`error: ${String(error)}`);
+            return;
+        }
         setSyncState(`writing ${orders.length} orders`);
-        const stats = await OrderStorage.syncOrderHistory(orders);
-        setSyncState(`synced ${stats.rows} rows in ${Math.round(stats.durationMs)} ms`);
-        return stats;
+        const subscription = OrderStorage.addListener("onSyncProgress", () => {
+            subscription.remove();
+            setSyncPhase("writing");
+        });
+        try {
+            const stats = await OrderStorage.syncOrderHistory(orders);
+            setSyncPhase("done");
+            setSyncState(`synced ${stats.rows} rows in ${Math.round(stats.durationMs)} ms`);
+            return stats;
+        } finally {
+            subscription.remove();
+        }
     }
 
     async function placeOrder() {
@@ -55,22 +86,6 @@ export default function CheckoutScreen() {
         setCheckoutState(
             `session ok (${session.orders} orders), waited ${Math.round(session.waitedMs)} ms`,
         );
-    }
-
-    function syncThenCheckout() {
-        const subscription = OrderStorage.addListener("onSyncProgress", () => {
-            subscription.remove();
-            placeOrder();
-        });
-        startSync(getFixtures().syncRows);
-    }
-
-    function stallJsThread() {
-        setStallState("running");
-        requestAnimationFrame(() => {
-            const result = runJsWork(JS_STALL_MS);
-            setStallState(`JS busy ${JS_STALL_MS} ms, checksum ${result}`);
-        });
     }
 
     if (loadError) {
@@ -99,32 +114,28 @@ export default function CheckoutScreen() {
         <ScrollView contentContainerStyle={styles.container} testID="screen-checkout">
             <ThreadIndicators />
 
-            <Text style={styles.sectionTitle}>D5: SQLite lock blocking the Main thread</Text>
+            <Text style={styles.sectionTitle}>Order sync & checkout</Text>
             <View style={styles.row}>
                 <Button
                     label="Sync order history"
                     testID="sync-orders"
                     onPress={() => startSync(getFixtures().syncRows)}
                 />
-                <Button label="Place order" testID="place-order" onPress={placeOrder} />
+                <Button
+                    label="Place order"
+                    testID="place-order"
+                    disabled={syncPhase === "idle" || syncPhase === "fetching"}
+                    onPress={placeOrder}
+                />
             </View>
             <Text testID="sync-state">Sync: {syncState}</Text>
             <Text testID="checkout-state">Checkout: {checkoutState}</Text>
             <Text style={styles.muted} testID="store-info">
-                SQLite journal_mode={storeInfo.journalMode} synchronous={storeInfo.synchronous}
+                SQLite journal_mode={storeInfo.journalMode}
             </Text>
-            <SyncProgress key={syncRun} run={syncRun} />
+            <SyncProgress key={syncRun} phase={syncPhase} />
 
-            <Text style={styles.sectionTitle}>D6: Main thread vs. JS thread freeze</Text>
-            <View style={styles.row}>
-                <Button label="JS freeze" testID="stall-js" onPress={stallJsThread} />
-                <Button label="Main-thread freeze" testID="stall-main" onPress={syncThenCheckout} />
-            </View>
-            <Text testID="stall-state">{stallState}</Text>
-
-            <Text style={styles.sectionTitle}>
-                {nativePricing ? "D7: Synchronous per-item JSI calls" : "Cart pricing"}
-            </Text>
+            <Text style={styles.sectionTitle}>Cart pricing</Text>
             <View style={styles.row}>
                 <Button
                     label="Recalculate"
@@ -171,7 +182,7 @@ export default function CheckoutScreen() {
     );
 }
 
-function SyncProgress({ run }: { run: number }) {
+function SyncProgress({ phase }: { phase: SyncPhase }) {
     const [progress, setProgress] = useState<SyncProgressEvent>({ written: 0, total: 0 });
 
     useEffect(() => {
@@ -182,14 +193,26 @@ function SyncProgress({ run }: { run: number }) {
     }, []);
 
     const percent =
-        progress.total === 0 ? 0 : Math.round((progress.written / progress.total) * 100);
+        phase === "done"
+            ? 100
+            : progress.total === 0
+              ? 0
+              : Math.round((progress.written / progress.total) * 100);
+    const label =
+        phase === "idle"
+            ? "Idle"
+            : phase === "fetching"
+              ? "Fetching orders…"
+              : phase === "done"
+                ? "Sync complete"
+                : `Syncing… ${percent}%`;
     return (
         <View testID="sync-progress">
             <View style={styles.progressTrack}>
                 <View style={[styles.progressFill, { width: `${percent}%` }]} />
             </View>
             <Text style={styles.muted} testID="sync-progress-label">
-                {run === 0 ? "Sync idle" : percent < 100 ? `Syncing… ${percent}%` : "Sync complete"}
+                {label}
             </Text>
         </View>
     );
@@ -245,34 +268,26 @@ function computeTotalsInJs(cart: CartLine[]): Totals {
     };
 }
 
-function runJsWork(durationMs: number) {
-    const started = Date.now();
-    let checksum = 0;
-    let candidate = 2;
-    while (Date.now() - started < durationMs) {
-        let prime = true;
-        for (let divisor = 2; divisor * divisor <= candidate; divisor++) {
-            if (candidate % divisor === 0) {
-                prime = false;
-                break;
-            }
-        }
-        if (prime) {
-            checksum = (checksum + candidate) % 1_000_000_007;
-        }
-        candidate++;
-    }
-    return checksum;
-}
-
-function Button(props: { label: string; testID: string; onPress: () => void }) {
+function Button(props: {
+    label: string;
+    testID: string;
+    disabled?: boolean;
+    onPress: () => void;
+}) {
     return (
         <Pressable
             testID={props.testID}
+            disabled={props.disabled}
             onPress={props.onPress}
-            style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+            style={({ pressed }) => [
+                styles.button,
+                props.disabled && styles.buttonDisabled,
+                !props.disabled && pressed && styles.pressed,
+            ]}
         >
-            <Text style={styles.buttonText}>{props.label}</Text>
+            <Text style={[styles.buttonText, props.disabled && styles.buttonTextDisabled]}>
+                {props.label}
+            </Text>
         </Pressable>
     );
 }
@@ -298,7 +313,9 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         backgroundColor: "#F0F0F3",
     },
+    buttonDisabled: { opacity: 0.45 },
     buttonText: { color: "#1C2024", fontWeight: "600" },
+    buttonTextDisabled: { color: "#60646C" },
     pressed: { opacity: 0.6, backgroundColor: "#D9D9E0", transform: [{ scale: 0.97 }] },
     totals: {
         padding: 12,

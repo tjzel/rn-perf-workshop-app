@@ -48,9 +48,14 @@ class PricingRules {
   fun flag(key: String): Boolean = onRulesThread { key.isNotEmpty() }
 
   fun cart(prices: DoubleArray, quantities: IntArray): Map<String, Any> {
+    if (!flag("pricing")) {
+      return mapOf("total" to 0.0, "lines" to prices.size)
+    }
     var total = 0.0
     prices.forEachIndexed { index, price ->
-      total += price * quantities.getOrElse(index) { 0 }
+      if (price > 0.0) {
+        total += price * quantities.getOrElse(index) { 0 }
+      }
     }
     return mapOf("total" to total, "lines" to prices.size)
   }

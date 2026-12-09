@@ -46,8 +46,11 @@ final class PricingRules {
   }
 
   func cart(prices: [Double], quantities: [Int]) -> [String: Any] {
+    guard flag("pricing") else {
+      return ["total": 0.0, "lines": prices.count]
+    }
     var total = 0.0
-    for (index, price) in prices.enumerated() {
+    for (index, price) in prices.enumerated() where price > 0 {
       let quantity = index < quantities.count ? quantities[index] : 0
       total += price * Double(quantity)
     }

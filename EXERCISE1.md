@@ -1,16 +1,7 @@
-# Module 3 — Exercise 1: Tell a Main-Thread Freeze from a JS-Thread Freeze (D6)
+# Module 3 — Exercise 1: Classify Thread Freezes
 
-Tell two freeze types apart on `Order Sync & Checkout` (`/checkout`) using only the on-screen thread
-indicators and profiler thread states, before opening any source file.
-
-## Compatible Targets
-
-| Target                  | Status      | Notes                                                                            |
-| ----------------------- | ----------- | -------------------------------------------------------------------------------- |
-| iOS simulator           | Supported   | Full Argent React + Native profiling and Xcode Instruments                       |
-| Physical iPhone         | Manual only | Use Xcode Instruments + RN DevTools directly (Argent profilers need a simulator) |
-| Android emulator        | Supported   | Open saved `.pftrace` in Perfetto UI for the `main` lock wait                    |
-| Physical Android device | Supported   | Realistic flash I/O for `stall-main`; needs `adb reverse tcp:4600 tcp:4600`      |
+Compare two freezes on the Checkout screen using the on-screen thread indicators and profiler
+output, before reading the source code.
 
 ## Setup
 
@@ -45,13 +36,13 @@ indicators and profiler thread states, before opening any source file.
     argent run native-profiler-start
     ```
 
-1. Tap **Main-thread freeze**.
+1. Tap **Sync order history**. Wait until the progress label switches from `Fetching orders…` to
+   `Syncing…` (**Place order** becomes enabled), then tap **Place order**.
 1. Right away, try scrolling the screen a little (a few lines) while the freeze is running, and
    watch both thread indicators.
-1. Wait until the `Checkout:` status line on screen shows `session ok` (the status line directly
-   under **JS freeze** stays empty for this button). Stop the React profiler **first**, then the
-   native profiler (native trace export can take minutes on a busy machine, so stopping React first
-   keeps the React recording short):
+1. Wait until the `Checkout:` status line on screen shows `session ok`. Stop the React profiler
+   **first**, then the native profiler (native trace export can take minutes on a busy machine, so
+   stopping React first keeps the React recording short):
 
     ```bash
     argent run react-profiler-stop
@@ -73,12 +64,11 @@ indicators and profiler thread states, before opening any source file.
     argent run native-profiler-start
     ```
 
-1. Tap **JS freeze**.
-1. Right away, scroll the screen up and down a little during the 3-second freeze, and watch both
+1. Tap **Recalculate** (or **+1 all**) under **Cart pricing**.
+1. Right away, scroll the screen up and down a little while the recalculation runs, and watch both
    thread indicators.
-1. Wait until the status line directly under the **JS freeze** button shows
-   `JS busy 3000 ms, checksum <number>`, then stop the React profiler first, stop the native
-   profiler, and run the reports:
+1. Wait until the `native calls · <ms>` timing line updates, then stop the React profiler first,
+   stop the native profiler, and run the reports:
 
     ```bash
     argent run react-profiler-stop
@@ -110,4 +100,18 @@ indicators and profiler thread states, before opening any source file.
 
 - [ ] In React Native DevTools (**Performance**) and your `top_functions` query, the JS thread
       (`mqt_v_js` on Android, `com.facebook.react.runtime.JavaScript` on iOS) is saturated with
-      `runJsWork` at ~3,000 ms self time.
+      `computeTotals` and synchronous `PricingEngine` JSI calls (`validateOrderItem`,
+      `calculateLineItemPrice`, `getFeatureFlag`), while `main` stays responsive.
+
+## Prepare for Exercise 2 (Release Build)
+
+Exercise 2 profiles native code only (no JS/React profiler), so we run it on a **Release** build.
+Start building the Release app now so it finishes compiling before Exercise 2 starts:
+
+```bash
+# iOS simulator
+npm run ios:release
+
+# Android emulator (for a USB device, run: adb reverse tcp:4600 tcp:4600 and prefix with EXPO_PUBLIC_API_URL=http://localhost:4600)
+npm run android:release
+```
