@@ -2,7 +2,7 @@ import { StyleSheet } from "react-native";
 
 export type Filters = { categories: string[] };
 export type Density = "comfortable" | "compact";
-export type Tab = "results" | "facets";
+export type Tab = "results" | "categories";
 
 export const CATEGORIES = ["Tools", "Garden", "Kitchen", "Office"];
 export const RESULT_LIMIT = 300;
