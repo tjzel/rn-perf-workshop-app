@@ -1,6 +1,6 @@
 # Module 3 — Exercise 2 Reference Changes (D5)
 
-Exact before/after code for Step 3 of [module-3-exercise-2.md](./module-3-exercise-2.md).
+Exact before/after code for Step 3 of [EXERCISE2.md](./EXERCISE2.md).
 
 D5 freezes the Main thread (`main`) during checkout for three reasons:
 
@@ -123,10 +123,10 @@ so reads do not wait on `connectionLock`, and wraps `persistOrders` inserts in `
 ```
 
 **Apply this file with a patch**
-([01-ios-order-storage.diff](./diffs/module-3-exercise-2/01-ios-order-storage.diff)):
+([01-ios-order-storage.diff](./diffs/exercise-2/01-ios-order-storage.diff)):
 
 ```bash
-git apply exercises/diffs/module-3-exercise-2/01-ios-order-storage.diff
+git apply diffs/exercise-2/01-ios-order-storage.diff
 ```
 
 ---
@@ -212,10 +212,10 @@ insert loop in `beginTransaction()` / `setTransactionSuccessful()` / `endTransac
 ```
 
 **Apply this file with a patch**
-([02-android-order-storage.diff](./diffs/module-3-exercise-2/02-android-order-storage.diff)):
+([02-android-order-storage.diff](./diffs/exercise-2/02-android-order-storage.diff)):
 
 ```bash
-git apply exercises/diffs/module-3-exercise-2/02-android-order-storage.diff
+git apply diffs/exercise-2/02-android-order-storage.diff
 ```
 
 ---
@@ -223,7 +223,7 @@ git apply exercises/diffs/module-3-exercise-2/02-android-order-storage.diff
 ## Apply Both Patches at Once
 
 ```bash
-git apply exercises/diffs/module-3-exercise-2/*.diff
+git apply diffs/exercise-2/*.diff
 ```
 
 To inspect or jump straight to the D5 checkpoint branch instead:

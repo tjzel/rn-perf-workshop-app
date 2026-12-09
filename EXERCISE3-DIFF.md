@@ -1,6 +1,6 @@
 # Module 3 — Exercise 3 Reference Changes (D7)
 
-Exact before/after code for Step 3 of [module-3-exercise-3.md](./module-3-exercise-3.md).
+Exact before/after code for Step 3 of [EXERCISE3.md](./EXERCISE3.md).
 
 D7 blocks the JS thread (`com.facebook.react.runtime.JavaScript` on iOS, `mqt_v_js` on Android) for
 three reasons:
@@ -72,10 +72,10 @@ arrays and returning `["total": ..., "lines": ...]`.
 ```
 
 **Apply this file with a patch**
-([01-ios-pricing-engine.diff](./diffs/module-3-exercise-3/01-ios-pricing-engine.diff)):
+([01-ios-pricing-engine.diff](./diffs/exercise-3/01-ios-pricing-engine.diff)):
 
 ```bash
-git apply exercises/diffs/module-3-exercise-3/01-ios-pricing-engine.diff
+git apply diffs/exercise-3/01-ios-pricing-engine.diff
 ```
 
 ---
@@ -126,10 +126,10 @@ Adds the same `AsyncFunction("calculateCart")` in Kotlin using primitive `Double
 ```
 
 **Apply this file with a patch**
-([02-android-pricing-engine.diff](./diffs/module-3-exercise-3/02-android-pricing-engine.diff)):
+([02-android-pricing-engine.diff](./diffs/exercise-3/02-android-pricing-engine.diff)):
 
 ```bash
-git apply exercises/diffs/module-3-exercise-3/02-android-pricing-engine.diff
+git apply diffs/exercise-3/02-android-pricing-engine.diff
 ```
 
 ---
@@ -173,11 +173,10 @@ declare class PricingEngineModule extends NativeModule {
 }
 ```
 
-**Apply this file with a patch**
-([03-ts-bindings.diff](./diffs/module-3-exercise-3/03-ts-bindings.diff)):
+**Apply this file with a patch** ([03-ts-bindings.diff](./diffs/exercise-3/03-ts-bindings.diff)):
 
 ```bash
-git apply exercises/diffs/module-3-exercise-3/03-ts-bindings.diff
+git apply diffs/exercise-3/03-ts-bindings.diff
 ```
 
 ---
@@ -259,10 +258,10 @@ function useCartTotals(cart: CartLine[], nativePricing: boolean): Totals {
 ```
 
 **Apply this file with a patch**
-([04-checkout-screen.diff](./diffs/module-3-exercise-3/04-checkout-screen.diff)):
+([04-checkout-screen.diff](./diffs/exercise-3/04-checkout-screen.diff)):
 
 ```bash
-git apply exercises/diffs/module-3-exercise-3/04-checkout-screen.diff
+git apply diffs/exercise-3/04-checkout-screen.diff
 ```
 
 ---
@@ -270,7 +269,7 @@ git apply exercises/diffs/module-3-exercise-3/04-checkout-screen.diff
 ## Apply All Four Patches at Once
 
 ```bash
-git apply exercises/diffs/module-3-exercise-3/*.diff
+git apply diffs/exercise-3/*.diff
 ```
 
 To inspect or jump straight to the full Module 3 checkpoint branch instead:

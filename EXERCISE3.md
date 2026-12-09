@@ -129,14 +129,14 @@ Update these four files:
    and ignores stale responses.
 
 For the exact before/after code and standalone `.diff` patches across all four files, see
-[module-3-exercise-3-diff.md](./module-3-exercise-3-diff.md). To apply all patches at once:
+[EXERCISE3-DIFF.md](./EXERCISE3-DIFF.md). To apply all patches at once:
 
 ```bash
 git apply \
-  exercises/diffs/module-3-exercise-3/01-ios-pricing-engine.diff \
-  exercises/diffs/module-3-exercise-3/02-android-pricing-engine.diff \
-  exercises/diffs/module-3-exercise-3/03-ts-bindings.diff \
-  exercises/diffs/module-3-exercise-3/04-checkout-screen.diff
+  diffs/exercise-3/01-ios-pricing-engine.diff \
+  diffs/exercise-3/02-android-pricing-engine.diff \
+  diffs/exercise-3/03-ts-bindings.diff \
+  diffs/exercise-3/04-checkout-screen.diff
 ```
 
 ### 4. Rebuild, Replay, and Compare
