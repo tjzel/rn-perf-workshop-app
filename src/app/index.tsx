@@ -70,8 +70,6 @@ export default function LauncherScreen() {
                                         testID={testID}
                                     >
                                         <Text style={styles.cardTitle}>
-                                            <Text style={{ color: accent }}>{entry.defect}</Text>
-                                            {"  "}
                                             {DEFECTS[entry.defect]}
                                         </Text>
                                         <Text style={styles.cardDetail}>{entry.screen}</Text>
@@ -99,11 +97,7 @@ export default function LauncherScreen() {
                                     ]}
                                     testID={testID}
                                 >
-                                    <Text style={styles.cardTitle}>
-                                        <Text style={{ color: accent }}>{entry.defect}</Text>
-                                        {"  "}
-                                        {DEFECTS[entry.defect]}
-                                    </Text>
+                                    <Text style={styles.cardTitle}>{DEFECTS[entry.defect]}</Text>
                                     <Text style={styles.cardDetail}>{entry.screen}</Text>
                                 </Pressable>
                             );

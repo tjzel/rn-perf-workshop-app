@@ -4,15 +4,6 @@ Capture full profiler, log, and network data while replaying your `qa-detail-sta
 trigger, ask an AI assistant for ranked candidate root causes, verify every claim against raw
 traces, and prove the cause by fixing **only** that one issue first.
 
-## Compatible Targets
-
-| Target                  | Status        | Notes                                                                    |
-| ----------------------- | ------------- | ------------------------------------------------------------------------ |
-| iOS simulator           | Supported     | Full Argent React + Native profiling, debugger logs, and JS network logs |
-| Physical iPhone         | Not supported | Argent React/Native profilers and debugger require an iOS simulator      |
-| Android emulator        | Supported     | Full Argent React + Native profiling, debugger logs, and JS network logs |
-| Physical Android device | Supported     | Real flash I/O for native hang traces; needs `adb reverse tcp:4600`      |
-
 ## Setup
 
 1. Stay on branch `module-6` with your verified `.argent/e2e/qa-detail-stale-cache-nav.yaml` from
@@ -81,9 +72,9 @@ navigation fragment so `launch:` does not disconnect the React Profiler.
 Give your AI assistant the `profiler-combined-report` output, the `debugger-log-registry` summary,
 and the JS network summary, and ask:
 
-> "Rank the top 3 candidate root causes of the freeze during this run. For each candidate, give
-> exact anchors from the data: `offsetMs` timestamp, commit index or log anchor `[L:<id>]`, native
-> or JS stack frames, and the measured duration that explains the freeze."
+```text
+Rank the top 3 candidate root causes of the freeze during this run. For each candidate, give exact anchors from the data: offsetMs timestamp, commit index or log anchor [L:<id>], native or JS stack frames, and the measured duration that explains the freeze.
+```
 
 ### 3. Verify Every AI Claim Against Raw Traces
 
@@ -124,10 +115,10 @@ before editing any code.
 
     ```bash
     # iOS simulator
-    EXPO_PUBLIC_API_URL=http://localhost:4600 npx expo run:ios
+    npx expo run:ios
 
-    # Android emulator
-    EXPO_PUBLIC_API_URL=http://10.0.2.2:4600 npx expo run:android
+    # Android emulator (for a USB device, prefix with EXPO_PUBLIC_API_URL=http://localhost:4600)
+    npx expo run:android
     ```
 
     If your fix was JS-only, reload Metro.

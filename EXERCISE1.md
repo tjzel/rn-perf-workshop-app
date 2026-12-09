@@ -9,15 +9,6 @@ exists and passes twice in a row once it is fixed (Exercise 2).
 > **Ticket:** "Users occasionally see a long freeze when opening Product Analytics right after
 > returning to the app. QA cannot reproduce it with normal single taps from Catalog Feed."
 
-## Compatible Targets
-
-| Target                  | Status    | Notes                                                                       |
-| ----------------------- | --------- | --------------------------------------------------------------------------- |
-| iOS simulator           | Supported | Full Argent E2E recording, replay, and debugger logs                        |
-| Physical iPhone         | Partial   | E2E recording and replay work (`--device <udid>`); `debugger-*` needs a sim |
-| Android emulator        | Supported | Full Argent E2E recording, replay, and debugger logs                        |
-| Physical Android device | Supported | Full Argent E2E and debugger logs; needs `adb reverse tcp:4600 tcp:4600`    |
-
 ## Setup
 
 1. Switch to the Chapter 6 branch (no native rebuild needed—Metro reload only; if you start from a
@@ -49,13 +40,13 @@ exists and passes twice in a row once it is fixed (Exercise 2).
 ### 1. Find the Smallest Set of Conditions That Triggers the Freeze
 
 Use your coding agent (with Argent MCP) or manual testing plus `argent run debugger-log-registry` to
-test combinations around **`D10  Intermittent freeze when revisiting a screen`**
+test combinations around **Intermittent freeze when revisiting a screen**
 (`Catalog Feed → Product Analytics`) and the product detail screen:
 
 1. **Payload and cache state:** Tap **Diagnostics & fixtures** at the bottom of the launcher, select
-   **oversized** under `D10: Intermittent freeze when revisiting a screen — payload size`, and tap
-   **Done** in the top-left corner to close the sheet. Test with both an empty cache (tap **Clear
-   product cache**) and a populated cache (after visiting a few products).
+   **oversized** under **Product payload size**, and tap **Done** in the top-left corner to close
+   the sheet. Test with both an empty cache (tap **Clear product cache**) and a populated cache
+   (after visiting a few products).
 2. **Timing between screens:** Test quick back-and-forth navigation between `/catalog` and
    `/catalog/product/[id]` (open a product, tap Back to `/catalog`, pause about `0.6–0.7 s` so the
    pop animation finishes, and open a product again within about 1.5 seconds—tapping immediately
@@ -69,23 +60,9 @@ test combinations around **`D10  Intermittent freeze when revisiting a screen`**
 Do **not** tap manually during recording and do **not** write YAML from memory. Prompt your coding
 agent (with Argent MCP connected) using the exact trigger sequence you found in Step 1:
 
-> "Using Argent MCP live recording (`e2e-start-recording` → `e2e-add-step` →
-> `e2e-finish-recording`), record a standalone QA E2E test saved as
-> `.argent/e2e/qa-detail-stale-cache-nav.yaml` for `com.swmansion.workshopops`. Start with
-> `restart-app` (`launch:`), open `open-diagnostics` and assert baseline fixtures before changing
-> them, configure `<your trigger conditions>`, close Diagnostics with `testID="diagnostics-close"`
-> and wait until it is hidden (a tap during the sheet's closing animation is lost), run
-> `<your minimal navigation and lifecycle sequence from m6-d10>`, verify each screen change with a
-> destination element check (`await: { visible: ... }`), and add real pass/fail checks (`await:` or
-> `assert:`). Right after the re-entry tap, add a timed check: the product content must appear
-> within 3000 ms; this check fails while the freeze exists. Record it as an `e2e-add-script` step
-> that saves the current time, `await: { visible: { id: product-title } }`, and a second
-> `e2e-add-script` step that fails when more than 3000 ms passed since the saved time. Record the
-> cleanup as shutdown steps (`shutdown: true`) so it also runs when the timed check fails: restart
-> the app, reset fixtures (`reset-fixtures` and `clear-product-cache`), and close Diagnostics
-> (`diagnostics-close`). Use stable `testID`s (`m6-d10`, `open-diagnostics`,
-> `fixture-payload-oversized`, `clear-product-cache`, `reset-fixtures`, `diagnostics-close`,
-> `catalog-row-174`, `product-title`, `series-conversion`)."
+```text
+Using Argent MCP live recording (e2e-start-recording -> e2e-add-step -> e2e-finish-recording), record a standalone QA E2E test saved as .argent/e2e/qa-detail-stale-cache-nav.yaml for com.swmansion.workshopops. Start with restart-app (launch:), open open-diagnostics and assert baseline fixtures before changing them, configure <your trigger conditions>, close Diagnostics with testID="diagnostics-close" and wait until it is hidden (a tap during the sheet's closing animation is lost), run <your minimal navigation and lifecycle sequence from m6-d10>, verify each screen change with a destination element check (await: { visible: ... }), and add real pass/fail checks (await: or assert:). Right after the re-entry tap, add a timed check: the product content must appear within 3000 ms; this check fails while the freeze exists. Record it as an e2e-add-script step that saves the current time, await: { visible: { id: product-title } }, and a second e2e-add-script step that fails when more than 3000 ms passed since the saved time. Record the cleanup as shutdown steps (shutdown: true) so it also runs when the timed check fails: restart the app, reset fixtures (reset-fixtures and clear-product-cache), and close Diagnostics (diagnostics-close). Use stable testIDs (m6-d10, open-diagnostics, fixture-payload-oversized, clear-product-cache, reset-fixtures, diagnostics-close, catalog-row-174, product-title, series-conversion).
+```
 
 Check that the saved YAML follows these rules:
 

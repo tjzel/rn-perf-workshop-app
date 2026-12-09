@@ -32,7 +32,7 @@ export default function DiagnosticsScreen() {
                     ),
                 }}
             />
-            <Section title="D10: Intermittent freeze when revisiting a screen — payload size">
+            <Section title="Product payload size">
                 {(["normal", "oversized"] as const).map((payload) => (
                     <Chip
                         key={payload}
