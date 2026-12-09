@@ -1,6 +1,6 @@
 # Module 4 — Exercise 2 Reference Changes (D4 + D3)
 
-Exact before/after code for Steps 1 and 2 of [module-4-exercise-2.md](./module-4-exercise-2.md) in
+Exact before/after code for Steps 1 and 2 of [EXERCISE2.md](./EXERCISE2.md) in
 `src/scenarios/search/search-dashboard-screen.tsx`.
 
 Why `/search` drops frames and re-renders unnecessarily:
@@ -113,10 +113,10 @@ function SummaryStrip({ results, density }: { results: Product[]; density: Densi
 ```
 
 **Apply D4 with a patch**
-([01-fix-d4-summary-strip.diff](./diffs/module-4-exercise-2/01-fix-d4-summary-strip.diff)):
+([01-fix-d4-summary-strip.diff](./diffs/exercise-2/01-fix-d4-summary-strip.diff)):
 
 ```bash
-git apply exercises/diffs/module-4-exercise-2/01-fix-d4-summary-strip.diff
+git apply diffs/exercise-2/01-fix-d4-summary-strip.diff
 ```
 
 ---
@@ -242,10 +242,10 @@ function ResultRow({
 ```
 
 **Apply D3 on top of D4 with a patch**
-([02-fix-d3-context-transitions-activity.diff](./diffs/module-4-exercise-2/02-fix-d3-context-transitions-activity.diff)):
+([02-fix-d3-context-transitions-activity.diff](./diffs/exercise-2/02-fix-d3-context-transitions-activity.diff)):
 
 ```bash
-git apply exercises/diffs/module-4-exercise-2/02-fix-d3-context-transitions-activity.diff
+git apply diffs/exercise-2/02-fix-d3-context-transitions-activity.diff
 ```
 
 ---
@@ -255,8 +255,8 @@ git apply exercises/diffs/module-4-exercise-2/02-fix-d3-context-transitions-acti
 Because both patches modify `src/scenarios/search/search-dashboard-screen.tsx`, apply them in order:
 
 ```bash
-git apply exercises/diffs/module-4-exercise-2/01-fix-d4-summary-strip.diff
-git apply exercises/diffs/module-4-exercise-2/02-fix-d3-context-transitions-activity.diff
+git apply diffs/exercise-2/01-fix-d4-summary-strip.diff
+git apply diffs/exercise-2/02-fix-d3-context-transitions-activity.diff
 ```
 
 Or switch directly to the checkpoint branches:

@@ -1,4 +1,13 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+    Activity,
+    createContext,
+    useContext,
+    useDeferredValue,
+    useEffect,
+    useEffectEvent,
+    useState,
+    useTransition,
+} from "react";
 import {
     ActivityIndicator,
     Pressable,
@@ -16,26 +25,15 @@ import { trackSearchSummary } from "@/scenarios/search/search-analytics";
 type Filters = { categories: string[] };
 type Density = "comfortable" | "compact";
 type Tab = "results" | "facets";
-type Summary = { count: number; averagePrice: number; averageRating: number };
 
-type DashboardState = {
-    items: Product[];
-    results: Product[];
-    query: string;
-    setQuery: (query: string) => void;
-    filters: Filters;
-    setFilters: (filters: Filters) => void;
-    density: Density;
-    setDensity: (density: Density) => void;
-    selection: number | null;
-    setSelection: (id: number | null) => void;
-    liveCount: number;
-};
+type SearchResults = { items: Product[]; results: Product[] };
+type DisplaySettings = { density: Density; setDensity: (density: Density) => void };
 
 const CATEGORIES = ["Tools", "Garden", "Kitchen", "Office"];
 const RESULT_LIMIT = 300;
 
-const DashboardContext = createContext<DashboardState | null>(null);
+const SearchResultsContext = createContext<SearchResults | null>(null);
+const DisplaySettingsContext = createContext<DisplaySettings | null>(null);
 
 export default function SearchScreen() {
     const [items, setItems] = useState<Product[]>([]);
@@ -44,95 +42,99 @@ export default function SearchScreen() {
     const [density, setDensity] = useState<Density>("comfortable");
     const [selection, setSelection] = useState<number | null>(null);
     const [tab, setTab] = useState<Tab>("results");
-    const [liveCount, setLiveCount] = useState(0);
-    const [summaryCount, setSummaryCount] = useState(0);
+    const [isFilterPending, startFilterTransition] = useTransition();
+    const deferredQuery = useDeferredValue(query);
 
     useEffect(() => {
         fetchSearchIndex().then((index) => setItems(index.items));
     }, []);
 
-    useEffect(() => {
-        const interval = setInterval(() => setLiveCount((value) => value + 1), 1000);
-        return () => clearInterval(interval);
-    }, []);
-
-    const results = filterAndSort(items, query, filters);
-
-    const value = {
-        items,
-        results,
-        query,
-        setQuery,
-        filters,
-        setFilters,
-        density,
-        setDensity,
-        selection,
-        setSelection,
-        liveCount,
-    };
+    const results = filterAndSort(items, deferredQuery, filters);
+    const searchResults = { items, results };
+    const displaySettings = { density, setDensity };
+    const isUpdating = isFilterPending || query !== deferredQuery;
 
     if (items.length === 0) {
         return <ActivityIndicator style={styles.loading} testID="search-loading" />;
     }
 
     return (
-        <DashboardContext.Provider value={value}>
-            <ScrollView contentContainerStyle={styles.container} testID="screen-search">
-                <ThreadIndicators />
-                <SearchBar />
-                <FacetBar />
-                <DensityToggle />
-                <SummaryStrip
-                    stats={{ items: results, total: items.length }}
-                    filters={filters}
-                    density={density}
-                    onSummaryChange={(summary) => setSummaryCount(summary.count)}
-                />
-                <Text style={styles.muted} testID="search-summary-count">
-                    {summaryCount} matching products
-                </Text>
-                <View style={styles.tabs}>
-                    {(["results", "facets"] as const).map((key) => (
-                        <Pressable
-                            key={key}
-                            testID={`search-tab-${key}`}
-                            onPress={() => setTab(key)}
-                            style={({ pressed }) => [
-                                styles.chip,
-                                tab === key && styles.chipActive,
-                                pressed && styles.pressed,
-                            ]}
-                        >
-                            <Text style={tab === key ? styles.chipTextActive : undefined}>
-                                {key}
-                            </Text>
-                        </Pressable>
-                    ))}
-                </View>
-                {tab === "results" && <ResultsList />}
-                {tab === "facets" && <FacetPanel />}
-            </ScrollView>
-        </DashboardContext.Provider>
+        <SearchResultsContext.Provider value={searchResults}>
+            <DisplaySettingsContext.Provider value={displaySettings}>
+                <ScrollView contentContainerStyle={styles.container} testID="screen-search">
+                    <ThreadIndicators />
+                    <SearchBar query={query} onQueryChange={setQuery} />
+                    <FacetBar
+                        filters={filters}
+                        onFiltersChange={(next) => startFilterTransition(() => setFilters(next))}
+                    />
+                    <DensityToggle />
+                    <SummaryStrip results={results} density={density} />
+                    <Text style={styles.muted} testID="search-summary-count">
+                        {results.length} matching products
+                    </Text>
+                    <Text style={styles.muted} testID="search-pending">
+                        {isUpdating ? "Updating…" : " "}
+                    </Text>
+                    <View style={styles.tabs}>
+                        {(["results", "facets"] as const).map((key) => (
+                            <Pressable
+                                key={key}
+                                testID={`search-tab-${key}`}
+                                onPress={() => setTab(key)}
+                                style={({ pressed }) => [
+                                    styles.chip,
+                                    tab === key && styles.chipActive,
+                                    pressed && styles.pressed,
+                                ]}
+                            >
+                                <Text style={tab === key ? styles.chipTextActive : undefined}>
+                                    {key}
+                                </Text>
+                            </Pressable>
+                        ))}
+                    </View>
+                    <Activity mode={tab === "results" ? "visible" : "hidden"}>
+                        <ResultsList selection={selection} onSelect={setSelection} />
+                    </Activity>
+                    <Activity mode={tab === "facets" ? "visible" : "hidden"}>
+                        <FacetPanel />
+                    </Activity>
+                </ScrollView>
+            </DisplaySettingsContext.Provider>
+        </SearchResultsContext.Provider>
     );
 }
 
-function useDashboard() {
-    const value = useContext(DashboardContext);
+function useSearchResults() {
+    const value = useContext(SearchResultsContext);
     if (!value) {
-        throw new Error("DashboardContext is missing");
+        throw new Error("SearchResultsContext is missing");
     }
     return value;
 }
 
-function SearchBar() {
-    const { query, setQuery, liveCount } = useDashboard();
+function useDisplaySettings() {
+    const value = useContext(DisplaySettingsContext);
+    if (!value) {
+        throw new Error("DisplaySettingsContext is missing");
+    }
+    return value;
+}
+
+function SearchBar({
+    query,
+    onQueryChange,
+}: {
+    query: string;
+    onQueryChange: (query: string) => void;
+}) {
     return (
         <View style={{ gap: 4 }}>
             <TextInput
                 testID="search-input"
                 value={query}
-                onChangeText={(text) => setQuery(text)}
+                onChangeText={onQueryChange}
                 placeholder="Search products, brands, attributes"
                 autoCorrect={false}
                 autoCapitalize="none"
@@ -145,13 +147,29 @@ function SearchBar() {
                     backgroundColor: "#F9F9FB",
                 }}
             />
-            <Text style={{ fontSize: 11, color: "#60646C" }}>Live updates: {liveCount}</Text>
+            <LiveUpdates />
         </View>
     );
 }
 
-function FacetBar() {
-    const { filters, setFilters } = useDashboard();
+function LiveUpdates() {
+    const [liveCount, setLiveCount] = useState(0);
+
+    useEffect(() => {
+        const interval = setInterval(() => setLiveCount((value) => value + 1), 1000);
+        return () => clearInterval(interval);
+    }, []);
+
+    return <Text style={{ fontSize: 11, color: "#60646C" }}>Live updates: {liveCount}</Text>;
+}
+
+function FacetBar({
+    filters,
+    onFiltersChange,
+}: {
+    filters: Filters;
+    onFiltersChange: (filters: Filters) => void;
+}) {
     return (
         <View style={styles.tabs}>
             {CATEGORIES.map((category) => {
@@ -161,7 +179,7 @@ function FacetBar() {
                         key={category}
                         testID={`facet-${category}`}
                         onPress={() =>
-                            setFilters({
+                            onFiltersChange({
                                 categories: active
                                     ? filters.categories.filter((item) => item !== category)
                                     : [...filters.categories, category],
@@ -182,7 +200,7 @@ function FacetBar() {
 }
 
 function DensityToggle() {
-    const { density, setDensity } = useDashboard();
+    const { density, setDensity } = useDisplaySettings();
     return (
         <View style={styles.tabs}>
             <Pressable
@@ -196,62 +214,70 @@ function DensityToggle() {
     );
 }
 
-function SummaryStrip(props: {
-    stats: { items: Product[]; total: number; topRated?: Product[] };
-    filters: Filters;
-    density: Density;
-    onSummaryChange: (summary: Summary) => void;
-}) {
-    const { stats, filters, density, onSummaryChange } = props;
-    stats.topRated = [...stats.items].sort((a, b) => b.rating - a.rating).slice(0, 3);
-    const [summary, setSummary] = useState<Summary | null>(null);
+function SummaryStrip({ results, density }: { results: Product[]; density: Density }) {
+    const topRated = [...results].sort((a, b) => b.rating - a.rating).slice(0, 3);
+    const count = results.length;
+    const averagePrice = results.reduce((sum, item) => sum + item.price, 0) / Math.max(1, count);
+    const averageRating = results.reduce((sum, item) => sum + item.rating, 0) / Math.max(1, count);
+    const onSummaryShown = useEffectEvent((shownCount: number) => {
+        trackSearchSummary({ count: shownCount, density });
+    });
 
     useEffect(() => {
-        const next = {
-            count: stats.items.length,
-            averagePrice:
-                stats.items.reduce((sum, item) => sum + item.price, 0) /
-                Math.max(1, stats.items.length),
-            averageRating:
-                stats.items.reduce((sum, item) => sum + item.rating, 0) /
-                Math.max(1, stats.items.length),
-        };
-        setSummary(next);
-        onSummaryChange(next);
-        trackSearchSummary({ count: next.count, density });
-    }, [stats, filters, onSummaryChange, density]);
+        onSummaryShown(results.length);
+    }, [results]);
 
     return (
         <View style={styles.strip} testID="summary-strip">
             <Text style={styles.muted}>
-                Top rated: {stats.topRated.map((item) => item.name).join(", ")}
+                Top rated: {topRated.map((item) => item.name).join(", ")}
             </Text>
             <Text style={styles.muted}>
-                Avg rating {summary?.averageRating.toFixed(2) ?? "–"} · avg price{" "}
-                {summary?.averagePrice.toFixed(2) ?? "–"}
+                Avg rating {averageRating.toFixed(2)} · avg price {averagePrice.toFixed(2)}
             </Text>
         </View>
     );
 }
 
-function ResultsList() {
-    const { results } = useDashboard();
+function ResultsList({
+    selection,
+    onSelect,
+}: {
+    selection: number | null;
+    onSelect: (id: number | null) => void;
+}) {
+    const { results } = useSearchResults();
+    const { density } = useDisplaySettings();
     return (
         <View testID="search-results">
             {results.slice(0, RESULT_LIMIT).map((item) => (
-                <ResultRow key={item.id} item={item} />
+                <ResultRow
+                    key={item.id}
+                    item={item}
+                    selected={selection === item.id}
+                    density={density}
+                    onSelect={onSelect}
+                />
             ))}
         </View>
     );
 }
 
-function ResultRow({ item }: { item: Product }) {
-    const { selection, setSelection, density } = useDashboard();
-    const selected = selection === item.id;
+function ResultRow({
+    item,
+    selected,
+    density,
+    onSelect,
+}: {
+    item: Product;
+    selected: boolean;
+    density: Density;
+    onSelect: (id: number | null) => void;
+}) {
     return (
         <Pressable
             testID={`search-result-${item.id}`}
-            onPress={() => setSelection(selected ? null : item.id)}
+            onPress={() => onSelect(selected ? null : item.id)}
             style={({ pressed }) => ({
                 paddingVertical: density === "compact" ? 6 : 12,
                 borderBottomWidth: 1,
@@ -269,7 +295,7 @@ function ResultRow({ item }: { item: Product }) {
 }
 
 function FacetPanel() {
-    const { results } = useDashboard();
+    const { results } = useSearchResults();
     const counts = CATEGORIES.map((category) => ({
         category,
         count: results.filter((item) => item.category === category).length,

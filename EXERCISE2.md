@@ -73,10 +73,10 @@ Continue in `src/scenarios/search/search-dashboard-screen.tsx`:
    mounted when switching tabs.
 
 For the exact before/after code and standalone `.diff` patches for both steps, see
-[module-4-exercise-2-diff.md](./module-4-exercise-2-diff.md). To apply both patches in order:
+[EXERCISE2-DIFF.md](./EXERCISE2-DIFF.md). To apply both patches in order:
 
 ```bash
-git apply exercises/diffs/module-4-exercise-2/01-fix-d4-summary-strip.diff exercises/diffs/module-4-exercise-2/02-fix-d3-context-transitions-activity.diff
+git apply diffs/exercise-2/01-fix-d4-summary-strip.diff diffs/exercise-2/02-fix-d3-context-transitions-activity.diff
 ```
 
 ### 3. Verify, Re-Profile, and Compare with Baseline
