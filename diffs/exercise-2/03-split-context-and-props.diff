@@ -1,0 +1,296 @@
+diff --git a/src/scenarios/search/dashboard-context.tsx b/src/scenarios/search/dashboard-context.tsx
+index 3a176fc..91337e6 100644
+--- a/src/scenarios/search/dashboard-context.tsx
++++ b/src/scenarios/search/dashboard-context.tsx
+@@ -1,27 +1,26 @@
+ import { createContext, useContext } from "react";
+ 
+ import type { Product } from "@/lib/api";
+-import type { Density, Filters } from "@/scenarios/search/search-styles";
++import type { Density } from "@/scenarios/search/search-styles";
+ 
+-export type DashboardState = {
+-    items: Product[];
+-    results: Product[];
+-    query: string;
+-    setQuery: (query: string) => void;
+-    filters: Filters;
+-    setFilters: (filters: Filters) => void;
+-    density: Density;
+-    setDensity: (density: Density) => void;
+-    selection: number | null;
+-    setSelection: (id: number | null) => void;
+-};
++export type SearchResults = { items: Product[]; results: Product[]; query: string };
++export type DisplaySettings = { density: Density; setDensity: (density: Density) => void };
+ 
+-export const DashboardContext = createContext<DashboardState | null>(null);
++export const SearchResultsContext = createContext<SearchResults | null>(null);
++export const DisplaySettingsContext = createContext<DisplaySettings | null>(null);
+ 
+-export function useDashboard() {
+-    const value = useContext(DashboardContext);
++export function useSearchResults() {
++    const value = useContext(SearchResultsContext);
+     if (!value) {
+-        throw new Error("DashboardContext is missing");
++        throw new Error("SearchResultsContext is missing");
++    }
++    return value;
++}
++
++export function useDisplaySettings() {
++    const value = useContext(DisplaySettingsContext);
++    if (!value) {
++        throw new Error("DisplaySettingsContext is missing");
+     }
+     return value;
+ }
+diff --git a/src/scenarios/search/results-list.tsx b/src/scenarios/search/results-list.tsx
+index bbb92f3..8ac143f 100644
+--- a/src/scenarios/search/results-list.tsx
++++ b/src/scenarios/search/results-list.tsx
+@@ -1,29 +1,53 @@
+ import { Pressable, Text, View } from "react-native";
+ 
+ import type { Product } from "@/lib/api";
+-import { useDashboard } from "@/scenarios/search/dashboard-context";
++import { useDisplaySettings, useSearchResults } from "@/scenarios/search/dashboard-context";
+ import { splitWords } from "@/scenarios/search/search-dashboard-screen";
+-import { RESULT_LIMIT } from "@/scenarios/search/search-styles";
++import { type Density, RESULT_LIMIT } from "@/scenarios/search/search-styles";
+ 
+-export function ResultsList() {
+-    const { results } = useDashboard();
++export function ResultsList({
++    selection,
++    onSelect,
++}: {
++    selection: number | null;
++    onSelect: (id: number | null) => void;
++}) {
++    const { results, query } = useSearchResults();
++    const { density } = useDisplaySettings();
+     return (
+         <View testID="search-results">
+             {results.slice(0, RESULT_LIMIT).map((item) => (
+-                <ResultRow key={item.id} item={item} />
++                <ResultRow
++                    key={item.id}
++                    item={item}
++                    query={query}
++                    selected={selection === item.id}
++                    density={density}
++                    onSelect={onSelect}
++                />
+             ))}
+         </View>
+     );
+ }
+ 
+-function ResultRow({ item }: { item: Product }) {
+-    const { query, selection, setSelection, density } = useDashboard();
+-    const selected = selection === item.id;
++function ResultRow({
++    item,
++    query,
++    selected,
++    density,
++    onSelect,
++}: {
++    item: Product;
++    query: string;
++    selected: boolean;
++    density: Density;
++    onSelect: (id: number | null) => void;
++}) {
+     const details = formatRowDetails(item, query);
+     return (
+         <Pressable
+             testID={`search-result-${item.id}`}
+-            onPress={() => setSelection(selected ? null : item.id)}
++            onPress={() => onSelect(selected ? null : item.id)}
+             style={({ pressed }) => ({
+                 paddingVertical: density === "compact" ? 6 : 12,
+                 borderBottomWidth: 1,
+diff --git a/src/scenarios/search/search-controls.tsx b/src/scenarios/search/search-controls.tsx
+index 171a88a..077f8f2 100644
+--- a/src/scenarios/search/search-controls.tsx
++++ b/src/scenarios/search/search-controls.tsx
+@@ -1,15 +1,20 @@
+ import { Pressable, Text, TextInput, View } from "react-native";
+ 
+-import { useDashboard } from "@/scenarios/search/dashboard-context";
+-import { CATEGORIES, searchStyles as styles } from "@/scenarios/search/search-styles";
++import { useDisplaySettings, useSearchResults } from "@/scenarios/search/dashboard-context";
++import { CATEGORIES, type Filters, searchStyles as styles } from "@/scenarios/search/search-styles";
+ 
+-export function SearchBar() {
+-    const { query, setQuery } = useDashboard();
++export function SearchBar({
++    query,
++    onQueryChange,
++}: {
++    query: string;
++    onQueryChange: (query: string) => void;
++}) {
+     return (
+         <TextInput
+             testID="search-input"
+             value={query}
+-            onChangeText={(text) => setQuery(text)}
++            onChangeText={onQueryChange}
+             placeholder="Search products, brands, attributes"
+             autoCorrect={false}
+             autoCapitalize="none"
+@@ -25,8 +30,13 @@ export function SearchBar() {
+     );
+ }
+ 
+-export function FacetBar() {
+-    const { filters, setFilters } = useDashboard();
++export function FacetBar({
++    filters,
++    onFiltersChange,
++}: {
++    filters: Filters;
++    onFiltersChange: (filters: Filters) => void;
++}) {
+     return (
+         <View style={styles.tabs}>
+             {CATEGORIES.map((category) => {
+@@ -36,7 +46,7 @@ export function FacetBar() {
+                         key={category}
+                         testID={`facet-${category}`}
+                         onPress={() =>
+-                            setFilters({
++                            onFiltersChange({
+                                 categories: active
+                                     ? filters.categories.filter((item) => item !== category)
+                                     : [...filters.categories, category],
+@@ -57,7 +67,7 @@ export function FacetBar() {
+ }
+ 
+ export function DensityToggle() {
+-    const { density, setDensity } = useDashboard();
++    const { density, setDensity } = useDisplaySettings();
+     return (
+         <View style={styles.tabs}>
+             <Pressable
+@@ -72,7 +82,7 @@ export function DensityToggle() {
+ }
+ 
+ export function FacetPanel() {
+-    const { results } = useDashboard();
++    const { results } = useSearchResults();
+     const counts = CATEGORIES.map((category) => ({
+         category,
+         count: results.filter((item) => item.category === category).length,
+diff --git a/src/scenarios/search/search-dashboard-screen.tsx b/src/scenarios/search/search-dashboard-screen.tsx
+index 6b621ff..e338d91 100644
+--- a/src/scenarios/search/search-dashboard-screen.tsx
++++ b/src/scenarios/search/search-dashboard-screen.tsx
+@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-nati
+ 
+ import { ThreadIndicators } from "@/components/thread-indicators";
+ import { fetchSearchIndex, type Product } from "@/lib/api";
+-import { DashboardContext } from "@/scenarios/search/dashboard-context";
++import { DisplaySettingsContext, SearchResultsContext } from "@/scenarios/search/dashboard-context";
+ import { ResultsList } from "@/scenarios/search/results-list";
+ import { DensityToggle, FacetBar, FacetPanel, SearchBar } from "@/scenarios/search/search-controls";
+ import {
+@@ -28,56 +28,50 @@ export default function SearchScreen() {
+ 
+     const results = filterAndSort(items, query, filters);
+ 
+-    const value = {
+-        items,
+-        results,
+-        query,
+-        setQuery,
+-        filters,
+-        setFilters,
+-        density,
+-        setDensity,
+-        selection,
+-        setSelection,
+-    };
++    const searchResults = { items, results, query };
++    const displaySettings = { density, setDensity };
+ 
+     if (items.length === 0) {
+         return <ActivityIndicator style={styles.loading} testID="search-loading" />;
+     }
+ 
+     return (
+-        <DashboardContext.Provider value={value}>
+-            <ScrollView contentContainerStyle={styles.container} testID="screen-search">
+-                <ThreadIndicators />
+-                <View style={styles.searchHeader}>
+-                    <SearchBar />
+-                    <LiveUpdates />
+-                </View>
+-                <FacetBar />
+-                <DensityToggle />
+-                <SummaryStrip results={results} density={density} />
+-                <View style={styles.tabs}>
+-                    {(["results", "facets"] as const).map((key) => (
+-                        <Pressable
+-                            key={key}
+-                            testID={`search-tab-${key}`}
+-                            onPress={() => setTab(key)}
+-                            style={({ pressed }) => [
+-                                styles.chip,
+-                                tab === key && styles.chipActive,
+-                                pressed && styles.pressed,
+-                            ]}
+-                        >
+-                            <Text style={tab === key ? styles.chipTextActive : undefined}>
+-                                {key}
+-                            </Text>
+-                        </Pressable>
+-                    ))}
+-                </View>
+-                {tab === "results" && <ResultsList />}
+-                {tab === "facets" && <FacetPanel />}
+-            </ScrollView>
+-        </DashboardContext.Provider>
++        <SearchResultsContext.Provider value={searchResults}>
++            <DisplaySettingsContext.Provider value={displaySettings}>
++                <ScrollView contentContainerStyle={styles.container} testID="screen-search">
++                    <ThreadIndicators />
++                    <View style={styles.searchHeader}>
++                        <SearchBar query={query} onQueryChange={setQuery} />
++                        <LiveUpdates />
++                    </View>
++                    <FacetBar filters={filters} onFiltersChange={setFilters} />
++                    <DensityToggle />
++                    <SummaryStrip results={results} density={density} />
++                    <View style={styles.tabs}>
++                        {(["results", "facets"] as const).map((key) => (
++                            <Pressable
++                                key={key}
++                                testID={`search-tab-${key}`}
++                                onPress={() => setTab(key)}
++                                style={({ pressed }) => [
++                                    styles.chip,
++                                    tab === key && styles.chipActive,
++                                    pressed && styles.pressed,
++                                ]}
++                            >
++                                <Text style={tab === key ? styles.chipTextActive : undefined}>
++                                    {key}
++                                </Text>
++                            </Pressable>
++                        ))}
++                    </View>
++                    {tab === "results" && (
++                        <ResultsList selection={selection} onSelect={setSelection} />
++                    )}
++                    {tab === "facets" && <FacetPanel />}
++                </ScrollView>
++            </DisplaySettingsContext.Provider>
++        </SearchResultsContext.Provider>
+     );
+ }
+ 

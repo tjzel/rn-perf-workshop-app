@@ -1,29 +1,28 @@
-# Module 4 — Exercise 1: Profile a React-Compiler-Enabled Screen (D3 + D4)
+# Module 4 — Exercise 1: Profile a React-Compiler-Enabled Screen
 
 Profile `Live Search & Filter` (`/search`) before changing any code. See what React Compiler already
-optimizes, what the monolithic Context re-render problem (D3) still causes, and where the compiler
-bails out and runs an extra `useEffect` (D4).
-
-## Compatible Targets
-
-| Target                  | Status        | Notes                                                                        |
-| ----------------------- | ------------- | ---------------------------------------------------------------------------- |
-| iOS simulator           | Supported     | Full Argent E2E, React + Native profiling, and debugger logs                 |
-| Physical iPhone         | Not supported | Argent React/Native profilers and debugger require an iOS simulator          |
-| Android emulator        | Supported     | `argent e2e run` can time out on slow emulators; use iOS or physical Android |
-| Physical Android device | Supported     | Faster E2E + real CPU timings; needs `adb reverse tcp:4600 tcp:4600`         |
+optimizes, what the shared Context re-renders still cause, and where the compiler bails out and runs
+an extra `useEffect`.
 
 ## Setup
 
-1. Switch to the Chapter 4 branch (no native rebuild needed—Metro reload only):
+1. Switch to the Chapter 4 branch:
 
     ```bash
     git switch module-4
     ```
 
-2. Make sure the local backend (`PORT=4600 npm run server`), Metro, and the Expo Development build
-   are running. If you start from a fresh clone, follow the Setup of Module 2 Exercise 1 first
-   (install, build, backend).
+2. Make sure the local backend is running (`PORT=4600 npm run server`) and build/run the **Debug**
+   dev build:
+
+    ```bash
+    # iOS simulator
+    npx expo run:ios
+
+    # Android emulator (for a USB device, run: adb reverse tcp:4600 tcp:4600 and prefix with EXPO_PUBLIC_API_URL=http://localhost:4600)
+    npx expo run:android
+    ```
+
 3. Check `app.config.ts` to confirm React Compiler is already turned on
    (`experiments.reactCompiler: true`).
 4. List your devices in Argent and export your device ID (`udid` on iOS simulator, `serial` on
@@ -44,16 +43,13 @@ bails out and runs an extra `useEffect` (D4).
 
 ### 1. Run the Pre-Recorded Two-Part E2E Flow
 
-Module 4 already includes two E2E files in `.argent/e2e/` so `launch:` stays separate from the
-profiled interactions:
+Module 4 already includes two E2E files in `.argent/e2e/`:
 
-- **Setup (`.argent/e2e/m4-search-open.yaml`):** Launches the app, taps
-  **`D3  Shared Context re-rendering all rows`** (`Live Search & Filter`), and waits until the
-  search box is visible.
+- **Setup (`.argent/e2e/m4-search-open.yaml`):** Launches the app, taps **Slow search & filter**
+  (`Live Search & Filter`), and waits until the search box is visible.
 - **Interactions (`.argent/e2e/m4-search-interactions.yaml`):** Types `"kit"` into the search box,
-  presses Enter (so the iOS keyboard does not cover the tab buttons), toggles the **Kitchen** filter
-  chip, switches from the **facets** tab back to the **results** tab, and taps the density toggle
-  button (**comfortable** / **compact**) twice.
+  presses Enter, toggles the **Kitchen** filter chip, switches from the **facets** tab back to the
+  **results** tab, and taps the density toggle button (**comfortable** / **compact**) twice.
 
 Run both files once to verify they pass:
 
@@ -86,13 +82,9 @@ argent e2e run m4-search-interactions --device "$ARGENT_UDID"
     argent run profiler-combined-report > m4-baseline-combined.md
     ```
 
-    Open `m4-baseline-react.md`, `m4-baseline-native.md`, and `m4-baseline-combined.md` (or the
-    `"reportFile"` paths printed without `jq`) in your editor. You can also drop
-    `"sessionFiles.cpuProfile"` (`_cpu.json`) into [speedscope.app](https://www.speedscope.app) or
-    open `"traceFile"` in Xcode Instruments (`open <traceFile>`) /
-    [ui.perfetto.dev](https://ui.perfetto.dev). See `README.md` for all viewers.
+3. Investigate `m4-baseline-react.md`, `m4-baseline-native.md`, and `m4-baseline-combined.md`.
 
-### 3. Check Both D3 and D4 Signals
+### 3. Check Compiler Bailout and Re-Render Signals
 
 1. **Check `[React Compiler]` tags (and DevTools `Memo ✨`):**
     - Ignore the top summary header `React Compiler: ✗` if Argent prints it. Look at the
@@ -101,30 +93,51 @@ argent e2e run m4-search-interactions --device "$ARGENT_UDID"
     - `SearchScreen`, `SearchBar`, `FacetBar`, `DensityToggle`, `ResultsList`, and `ResultRow` are
       already compiled (`[React Compiler]`).
     - **`SummaryStrip` is the only dashboard component missing `[React Compiler]` and `Memo ✨`**
-      (D4 compiler bailout).
+      (compiler bailout).
 2. **Run drill-down queries** (use a hot commit index from the report above; compiled component
    names in queries use the `Forget(...)` form printed by the report, such as
    `Forget(SearchScreen(./search.tsx))`):
 
     ```bash
-    argent run profiler-commit-query --mode render_counts
+    argent run profiler-commit-query --mode render_counts > renders.md
     argent run profiler-commit-query --mode cascade_tree --commit_index <commit-index>
     argent run profiler-commit-query --mode by_index --commit_index <commit-index>
     argent run profiler-cpu-query --mode component_cpu --component_name "Forget(SearchScreen(./search.tsx))"
     ```
 
     Check these four behaviors:
-    - **1-second `liveCount` ticks:** Standalone tick commits are under 16 ms so they do not appear
-      in the hot-commits list, but `render_counts` (and commits next to the tab-return commit) show
-      that `DashboardContext` still re-renders ~300 `ResultRow`s (`context changed`) even though
-      React Compiler skipped `filterAndSort`.
-    - **Keystroke commits:** `SearchScreen` runs `filterAndSort` synchronously on the JS thread
-      (`mqt_v_js` on Android, `com.facebook.react.runtime.JavaScript` on iOS) and re-renders all
-      Context consumers.
-    - **Trailing `SummaryStrip` commit:** Right after each keystroke commit, `SummaryStrip` fires a
-      second commit (`state: useState`) caused by its derived-state `useEffect` (D4).
-    - **Tab return (`facets` → `results`):** Large remount commit because `ResultsList` unmounted
-      and mounts all 300 rows again from scratch.
+    - **1-second `liveCount` ticks:** Standalone tick commits stay under 16 ms (because React
+      Compiler skips `filterAndSort`), so they do not appear as red hot commits on their own. Look
+      for them in:
+        - `renders.md` (and the **Top Components by Total Render Cost** table in
+          `m4-baseline-react.md`, second number in `Renders`): `SearchScreen` re-renders ~1 time/s
+          and `ResultRow` re-renders ~250–300 times/s (`context changed`) across all commits, far
+          more than the user interactions in the flow.
+        - **Slow React Batches** in `m4-baseline-react.md`: when a tick lands next to a hot commit,
+          it appears as a `🔵 (margin)` commit where `SearchScreen` has < 1 ms `self` time yet
+          `ResultRow ×300` still re-renders with `context changed`.
+        - React Native DevTools (**⚛️ Profiler** tab): enable **⚙️ Settings → Profiler → Record why
+          each component rendered while profiling**, record for 3–4 seconds without touching the
+          app, and stop — you will see one commit per second where `SearchScreen` changed hooks and
+          every `ResultRow` re-rendered because of `Context`.
+    - **Keystroke and filter commits:** Look in **Slow React Batches** in `m4-baseline-react.md` for
+      the early `🔴` commits (`SearchScreen` with high `self` time — often 100–250 ms — plus
+      `ResultsList`, `ResultRow ×300`, `SearchBar`, `FacetBar`, and `DensityToggle` re-rendering
+      with `context changed` / `parent re-render`). Check **CPU during this commit** right below
+      (and `profiler-cpu-query --mode component_cpu`) for `stringPrototypeNormalize` /
+      `regExpPrototypeSymbolSplit` from `filterAndSort`, and check the JS thread (`mqt_v_js` on
+      Android, `com.facebook.react.runtime.JavaScript` on iOS) in `m4-baseline-native.md` or the
+      native trace at the same timestamps.
+    - **Trailing `SummaryStrip` commit:** Look in **Slow React Batches** in `m4-baseline-react.md`
+      for the small `🔵 (margin)` commit (~1 ms) immediately after each keystroke, filter, or
+      density `🔴` commit — it lists `SummaryStrip` with reason `state: useState` from its
+      derived-state `useEffect`.
+    - **Tab return (`facets` → `results`):** Look in **Slow React Batches** in
+      `m4-baseline-react.md` for the large `🔴` commit right after the short `🟡` `FacetPanel`
+      (`(mount)`) commit: `ResultsList` and `ResultRow ×300` both show `(mount)` because
+      `ResultsList` unmounted when leaving the tab and mounts all 300 rows again from scratch. You
+      can also confirm the `Mounts` column in `renders.md` and inspect the full tree with
+      `profiler-commit-query --mode by_index --commit_index <tab-return-commit>`.
 
 3. **Check console logs for duplicate analytics events:**
 
@@ -147,22 +160,3 @@ argent e2e run m4-search-interactions --device "$ARGENT_UDID"
 - [ ] Console logs show one extra `[analytics] search_summary` event per density tap (two for the
       two taps).
 - [ ] Your baseline React and Native sessions appear in `profiler-load --mode list` for Exercise 2.
-
-### Reference media (iOS simulator and Android emulator)
-
-Captured on an iOS simulator and an Android emulator (Debug builds) on a heavily loaded machine;
-values on your machine will differ. File details:
-[`media/module-4/exercise-2/MANIFEST.md`](media/module-4/exercise-2/MANIFEST.md).
-
-<img src="media/module-4/exercise-2/module-4-exercise-2-ios-before-devtools-performance.png" alt="React Native DevTools Performance panel before the fix, iOS" width="380">
-
-Video: [iOS](media/module-4/exercise-2/module-4-exercise-2-ios-before-after.mp4),
-[Android](media/module-4/exercise-2/module-4-exercise-2-android-before-after.mp4). For this exercise
-use the left side (before); the right side is the Exercise 2 fix.
-
-- DevTools Performance panel (iOS, `module-4`): the `Scheduler ⚛` Blocking lane has one long
-  `Render` per batch of keystrokes (first 341.05 ms, from `onChangeText`) and a second `Render` of
-  195.35 ms (`SummaryStrip`); the Transition lane is empty.
-- iOS typing, 3 runs: blue UI spinner longest still median 600 ms, mean 566.7 ms, standard deviation
-  57.7 ms; red JS spinner longest still median 1533 ms, mean 1500 ms, standard deviation 88.3 ms.
-- Android typing, 1 run: blue UI spinner longest still median 933 ms, red JS spinner 2133 ms.

@@ -1,17 +1,7 @@
-# Module 4 — Exercise 2: Fix Compiler Bailouts, Effect Loops, and Context Re-Renders (D4 + D3)
+# Module 4 — Exercise 2: Fix Compiler Bailouts, Effect Loops, and Context Re-Renders
 
-Fix D4 first (compiler bailout, derived-state `useEffect`, duplicate analytics), then fix D3 (move
-the 1-second timer, split Context, add `useDeferredValue` and `useTransition`, and keep tabs alive
-with `<Activity>`) in `src/scenarios/search/search-dashboard-screen.tsx`.
-
-## Compatible Targets
-
-| Target                  | Status        | Notes                                                                        |
-| ----------------------- | ------------- | ---------------------------------------------------------------------------- |
-| iOS simulator           | Supported     | Full Argent E2E, React + Native profiling, and debugger logs                 |
-| Physical iPhone         | Not supported | Argent React/Native profilers and debugger require an iOS simulator          |
-| Android emulator        | Supported     | `argent e2e run` can time out on slow emulators; use iOS or physical Android |
-| Physical Android device | Supported     | Faster E2E + real CPU timings; needs `adb reverse tcp:4600 tcp:4600`         |
+Fix the search dashboard issues in `src/scenarios/search/` one by one. All edits are
+JavaScript-only, so Metro Fast Refresh applies each fix immediately with no native rebuild required.
 
 ## Setup
 
@@ -26,66 +16,146 @@ with `<Activity>`) in `src/scenarios/search/search-dashboard-screen.tsx`.
     You can run every `argent run ...` command below in your terminal, or ask your coding agent to
     run the same Argent MCP tool for you.
 
-3. Open `src/scenarios/search/search-dashboard-screen.tsx` and
-   `src/scenarios/search/search-analytics.ts`.
-4. Run ESLint before editing to see the D4 lint errors on the baseline file:
+3. Open the files under `src/scenarios/search/`:
+    - [`src/scenarios/search/summary-strip.tsx`](./src/scenarios/search/summary-strip.tsx)
+    - [`src/scenarios/search/dashboard-context.tsx`](./src/scenarios/search/dashboard-context.tsx)
+    - [`src/scenarios/search/search-controls.tsx`](./src/scenarios/search/search-controls.tsx)
+    - [`src/scenarios/search/results-list.tsx`](./src/scenarios/search/results-list.tsx)
+    - [`src/scenarios/search/search-dashboard-screen.tsx`](./src/scenarios/search/search-dashboard-screen.tsx)
+    - [`src/scenarios/search/search-analytics.ts`](./src/scenarios/search/search-analytics.ts)
+4. Run ESLint before editing to see the React Compiler and hook lint errors on the baseline files:
 
     ```bash
-    npx eslint src/scenarios/search/search-dashboard-screen.tsx
+    npx eslint src/scenarios/search/
     ```
 
 ## Steps
 
-### 1. Fix D4 — Compiler Bailout, Derived-State `useEffect`, and Duplicate Analytics
+### 1. Fix Compiler Bailout, Derived-State `useEffect`, and Duplicate Analytics
 
-Edit `SummaryStrip` (and its usage in `SearchScreen`) in
-`src/scenarios/search/search-dashboard-screen.tsx`:
+Edit [`src/scenarios/search/summary-strip.tsx`](./src/scenarios/search/summary-strip.tsx):
 
-1. Remove the render-time mutation (`stats.topRated = ...`) and pass `{ results, density }` cleanly
-   so React Compiler compiles `SummaryStrip`.
-2. Delete the derived-state `useEffect` + `useState` mirror and compute `topRated`, `averagePrice`,
-   and `averageRating` directly during render.
+1. Remove the render-time ref mutation (`topRatedRef.current = ...`) so React Compiler compiles
+   `SummaryStrip`.
+2. Delete the derived-state `useEffect` + `useState` mirror (`summary`) and compute `topRated`,
+   `count`, `averagePrice`, and `averageRating` directly during render.
 3. Wrap `trackSearchSummary({ count: shownCount, density })` in `useEffectEvent` so toggling density
    no longer logs duplicate `[analytics] search_summary` events.
-4. Run TypeScript and ESLint checks:
+
+To apply this step's patch (edits only `summary-strip.tsx`) and inspect the changes in your IDE (or
+with `git diff`):
+
+```bash
+git apply diffs/exercise-2/01-fix-summary-strip.diff
+```
+
+Verify this step:
+
+1. Run TypeScript and ESLint checks (both should now pass with zero errors and zero warnings):
 
     ```bash
     npx tsc --noEmit
-    npx eslint src/scenarios/search/search-dashboard-screen.tsx
+    npx eslint src/scenarios/search/
     ```
 
-5. _(Optional mid-check)_ Re-run the Exercise 1 profiling commands and verify `SummaryStrip` now
-   shows `[React Compiler]` (and `Memo ✨` in DevTools), trailing `state: useState` commits dropped
-   to `0`, and duplicate `[analytics]` logs when toggling density dropped to `0`.
-    - **Mid-exercise checkpoint:** `git switch step/module-4-d4-compiler-bailout-effect`
+2. _(Optional quick check)_ Re-run the Exercise 1 profiling flow and confirm `SummaryStrip` now
+   shows `[React Compiler]` (and `Memo ✨` in DevTools), trailing `state: useState` commits drop to
+   `0`, and duplicate `[analytics] search_summary` logs when toggling density drop to `0`.
 
-### 2. Fix D3 — Localize the Timer, Split Context, Add Transitions, and Keep Tabs with `<Activity>`
+### 2. Localize the 1-Second Live Updates Timer
 
-Continue in `src/scenarios/search/search-dashboard-screen.tsx`:
+Move `liveCount` and its 1-second `setInterval` out of
+[`src/scenarios/search/search-dashboard-screen.tsx`](./src/scenarios/search/search-dashboard-screen.tsx)
+(and remove `liveCount` from
+[`src/scenarios/search/dashboard-context.tsx`](./src/scenarios/search/dashboard-context.tsx)) into a
+dedicated `LiveUpdates` component.
 
-1. Move `liveCount` and its 1-second `setInterval` out of `SearchScreen` into a `LiveUpdates`
-   component inside `SearchBar`.
-2. Split `DashboardContext` into `SearchResultsContext` and `DisplaySettingsContext`, and pass
-   `selected`, `density`, and `onSelect` as props to `ResultRow`.
-3. Defer `query` with `useDeferredValue`, wrap filter updates in `useTransition`, and render the
-   `"Updating…"` pending label (`testID="search-pending"`).
-4. Replace conditional tab rendering with `<Activity mode={...}>` so **results** and **facets** stay
-   mounted when switching tabs.
-
-For the exact before/after code and standalone `.diff` patches for both steps, see
-[EXERCISE2-DIFF.md](./EXERCISE2-DIFF.md). To apply both patches in order:
+To apply this step's patch and inspect the changes in your IDE (or with `git diff`):
 
 ```bash
-git apply diffs/exercise-2/01-fix-d4-summary-strip.diff diffs/exercise-2/02-fix-d3-context-transitions-activity.diff
+git apply diffs/exercise-2/02-localize-live-timer.diff
 ```
 
-### 3. Verify, Re-Profile, and Compare with Baseline
+Verify this step:
+
+- Record 3–4 seconds idle in React Native DevTools (**⚛️ Profiler** tab) or capture a short Argent
+  React profile: `Live updates:` keeps incrementing once per second, while `SearchScreen`,
+  `SummaryStrip`, and all 300 `ResultRow` components stop re-rendering on every tick.
+
+### 3. Split Context and Pass Row State as Props
+
+Split the single `DashboardContext` in
+[`src/scenarios/search/dashboard-context.tsx`](./src/scenarios/search/dashboard-context.tsx) into
+two narrow contexts (`SearchResultsContext` for `{ items, results }` and `DisplaySettingsContext`
+for `{ density, setDensity }`), update
+[`src/scenarios/search/search-controls.tsx`](./src/scenarios/search/search-controls.tsx) and
+[`src/scenarios/search/search-dashboard-screen.tsx`](./src/scenarios/search/search-dashboard-screen.tsx)
+to pass `query`/`onQueryChange`, `filters`/`onFiltersChange`, and `selection`/`onSelect` as props,
+and update [`src/scenarios/search/results-list.tsx`](./src/scenarios/search/results-list.tsx) so
+`ResultsList` passes `selected`, `density`, and `onSelect` directly to `ResultRow`.
+
+To apply this step's patch and inspect the changes in your IDE (or with `git diff`):
+
+```bash
+git apply diffs/exercise-2/03-split-context-and-props.diff
+```
+
+Verify this step:
+
+- Tap a result row on the search screen: `SearchBar`, `FacetBar`, `DensityToggle`, and
+  `SummaryStrip` drop to `0` renders, and only the 1–2 affected `Pressable` subtrees re-render
+  (React Compiler still invokes the thin `ResultRow` wrapper `×300`, returning its cached
+  `<Pressable>` for unchanged rows).
+- Toggle density: `SearchBar`, `FacetBar`, and `FacetPanel` no longer re-render.
+
+### 4. Defer Search and Filter Updates with Transitions
+
+In
+[`src/scenarios/search/search-dashboard-screen.tsx`](./src/scenarios/search/search-dashboard-screen.tsx),
+defer `query` with `useDeferredValue`, wrap filter updates in `useTransition`
+(`startFilterTransition`), pass `deferredQuery` into `filterAndSort`, and render the `"Updating…"`
+pending label (`testID="search-pending"`).
+
+To apply this step's patch (edits only `search-dashboard-screen.tsx`) and inspect the changes in
+your IDE (or with `git diff`):
+
+```bash
+git apply diffs/exercise-2/04-add-transitions.diff
+```
+
+Verify this step:
+
+- Type quickly into the search input and tap category filters back to back: the input stays
+  responsive while stale list renders are interrupted, `"Updating…"` appears, and the list dims
+  until the final results commit.
+
+### 5. Keep Tabs Mounted with `<Activity>`
+
+In
+[`src/scenarios/search/search-dashboard-screen.tsx`](./src/scenarios/search/search-dashboard-screen.tsx),
+import `Activity` from `"react"` and replace conditional rendering of `<ResultsList />` and
+`<FacetPanel />` with `<Activity mode={...}>` so both tabs stay mounted when switching between
+**results** and **facets**.
+
+To apply this step's patch (edits only `search-dashboard-screen.tsx`) and inspect the changes in
+your IDE (or with `git diff`):
+
+```bash
+git apply diffs/exercise-2/05-keep-tabs-with-activity.diff
+```
+
+Verify this step:
+
+- Switch `results` → `facets` → `results`: returning to **results** no longer unmounts and remounts
+  all 300 `ResultRow` components.
+
+### 6. Final Re-Profile and Compare with Baseline
 
 1. Run TypeScript and ESLint checks:
 
     ```bash
     npx tsc --noEmit
-    npx eslint src/scenarios/search/search-dashboard-screen.tsx
+    npx eslint src/scenarios/search/
     ```
 
 2. Run the exact same flow under both profilers and console log capture (stop React **first**, then
@@ -125,16 +195,16 @@ git apply diffs/exercise-2/01-fix-d4-summary-strip.diff diffs/exercise-2/02-fix-
     ```
 
 5. Two things to expect after the fix:
-    - The deferred keystroke render still runs one synchronous `filterAndSort` call in
-      `SearchScreen`. Transitions yield between React Fiber units, not in the middle of a single
-      synchronous JS sort.
+    - Because the heavy row formatting work runs per `ResultRow` fiber, React transitions can yield
+      between rows to accept new keystrokes/taps and abandon stale renders; the final committed
+      render still runs the remaining work once you stop typing.
     - Argent's report may still print generic suggestions to add `React.memo` or `useMemo`. Do
       **not** follow those suggestions on components already marked `[React Compiler]`.
 
 ## What to Verify
 
-- [ ] TypeScript (`tsc --noEmit`) and ESLint on `search-dashboard-screen.tsx` pass with zero errors
-      and zero warnings.
+- [ ] TypeScript (`tsc --noEmit`) and ESLint on `src/scenarios/search/` pass with zero errors and
+      zero warnings.
 - [ ] `SummaryStrip` now shows `[React Compiler]` in the React report and `Memo ✨` in DevTools.
 - [ ] Comparing against your Exercise 1 baseline:
     - `react_render_ms` and `ResultRow` render counts drop sharply
@@ -142,35 +212,6 @@ git apply diffs/exercise-2/01-fix-d4-summary-strip.diff diffs/exercise-2/02-fix-
     - Switching `facets` → `results` no longer triggers a remount commit
 - [ ] Toggling density logs zero duplicate `[analytics] search_summary` events.
 
-### Reference media (iOS simulator and Android emulator)
+## Checkpoint Branch
 
-Captured on an iOS simulator and an Android emulator (Debug builds) on a heavily loaded machine;
-values on your machine will differ. File details:
-[`media/module-4/exercise-2/MANIFEST.md`](media/module-4/exercise-2/MANIFEST.md).
-
-|                            | Before (`module-4`)                                                                                                                                                              | After (`solution/module-4`)                                                                                                                                                      |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| iOS (DevTools Performance) | <img src="media/module-4/exercise-2/module-4-exercise-2-ios-before-devtools-performance.png" alt="DevTools Performance panel before the fix, Blocking lane renders" width="380"> | <img src="media/module-4/exercise-2/module-4-exercise-2-ios-after-devtools-performance.png" alt="DevTools Performance panel after the fix, Transition lane renders" width="380"> |
-
-Videos (left before, right after, aligned on the first text change):
-[iOS](media/module-4/exercise-2/module-4-exercise-2-ios-before-after.mp4),
-[Android](media/module-4/exercise-2/module-4-exercise-2-android-before-after.mp4). No Android
-DevTools Performance capture was made.
-
-- The red JS-thread spinner stops in both before and after. The fix shows in the blue UI-thread
-  spinner, the `Updating…` label under the count, and the move from the Blocking lane to the
-  Transition lane.
-- DevTools: before, the Blocking lane has a `Render` of 341.05 ms and the Transition lane is empty;
-  after, the Blocking lane has only short `Event: change` slices (4.82 ms on one), and the
-  Transition lane has 8 `Interrupted Render` blocks (first 152.62 ms) and 2 completed `Render`
-  blocks.
-- iOS blue UI spinner longest still, 3 runs: before median 600 ms, mean 566.7 ms, standard deviation
-  57.7 ms; after median 133 ms, mean 133.3 ms, standard deviation 33.5 ms. The full spinner table,
-  including the red spinner, is in the manifest.
-- Android, 1 run each: blue UI spinner 933 ms before, 367 ms after; red JS spinner 2133 ms before,
-  2067 ms after.
-
-## Checkpoint Branches
-
-- D4 fixed only: `git switch step/module-4-d4-compiler-bailout-effect`
-- Full Module 4 solution (D4 + D3 fixed): `git switch solution/module-4`
+- Full Module 4 solution: `git switch solution/module-4`
