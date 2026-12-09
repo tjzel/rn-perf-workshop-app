@@ -37,10 +37,7 @@ export default function CheckoutScreen() {
             .catch((error) => setLoadError(String(error)));
     }, [loadAttempt]);
 
-    const totals = useMemo(
-        () => (nativePricing ? computeTotals(cart) : computeTotalsInJs(cart)),
-        [cart, nativePricing],
-    );
+    const totals = useCartTotals(cart, nativePricing);
 
     async function startSync(rows: number) {
         setSyncRun((run) => run + 1);
@@ -198,20 +195,39 @@ function SyncProgress({ run }: { run: number }) {
     );
 }
 
-function computeTotals(cart: CartLine[]): Totals {
-    const started = performance.now();
-    let total = 0;
-    let nativeCalls = 0;
-    for (const line of cart) {
-        const validation = PricingEngine.validateOrderItem(line.product);
-        const price = PricingEngine.calculateLineItemPrice(line.product, line.quantity);
-        const enabled = PricingEngine.getFeatureFlag("pricing");
-        nativeCalls += 3;
-        if (validation.valid && enabled) {
-            total += price.subtotal;
+const EMPTY_TOTALS: Totals = { total: 0, nativeCalls: 0, durationMs: 0 };
+
+function useCartTotals(cart: CartLine[], nativePricing: boolean): Totals {
+    const [nativeTotals, setNativeTotals] = useState(EMPTY_TOTALS);
+    const jsTotals = useMemo(
+        () => (nativePricing ? EMPTY_TOTALS : computeTotalsInJs(cart)),
+        [cart, nativePricing],
+    );
+
+    useEffect(() => {
+        if (!nativePricing) {
+            return;
         }
-    }
-    return { total, nativeCalls, durationMs: performance.now() - started };
+        let cancelled = false;
+        const started = performance.now();
+        PricingEngine.calculateCart(
+            cart.map((line) => line.product.price),
+            cart.map((line) => line.quantity),
+        ).then((result) => {
+            if (!cancelled) {
+                setNativeTotals({
+                    total: result.total,
+                    nativeCalls: 1,
+                    durationMs: performance.now() - started,
+                });
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [cart, nativePricing]);
+
+    return nativePricing ? nativeTotals : jsTotals;
 }
 
 function computeTotalsInJs(cart: CartLine[]): Totals {

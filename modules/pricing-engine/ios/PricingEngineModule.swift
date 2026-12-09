@@ -18,6 +18,10 @@ public class PricingEngineModule: Module {
     Function("getFeatureFlag") { (key: String) -> Bool in
       self.rules.flag(key)
     }
+
+    AsyncFunction("calculateCart") { (prices: [Double], quantities: [Int]) -> [String: Any] in
+      self.rules.cart(prices: prices, quantities: quantities)
+    }
   }
 }
 
@@ -39,6 +43,15 @@ final class PricingRules {
 
   func flag(_ key: String) -> Bool {
     rulesQueue.sync { !key.isEmpty }
+  }
+
+  func cart(prices: [Double], quantities: [Int]) -> [String: Any] {
+    var total = 0.0
+    for (index, price) in prices.enumerated() {
+      let quantity = index < quantities.count ? quantities[index] : 0
+      total += price * Double(quantity)
+    }
+    return ["total": total, "lines": prices.count]
   }
 
   private func countFields(_ value: Any) -> Int {

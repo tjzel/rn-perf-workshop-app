@@ -122,10 +122,10 @@ Make three changes:
    `.runOnQueue(Queues.MAIN)` and letting `readSession()` read without waiting on `connectionLock`.
 
 For the exact before/after code and standalone `.diff` patches for both platforms, see
-[module-3-exercise-2-diff.md](./module-3-exercise-2-diff.md). To apply all patches at once:
+[EXERCISE2-DIFF.md](./EXERCISE2-DIFF.md). To apply all patches at once:
 
 ```bash
-git apply exercises/diffs/module-3-exercise-2/01-ios-order-storage.diff exercises/diffs/module-3-exercise-2/02-android-order-storage.diff
+git apply diffs/exercise-2/01-ios-order-storage.diff diffs/exercise-2/02-android-order-storage.diff
 ```
 
 ### 4. Rebuild the Native App and Re-Measure

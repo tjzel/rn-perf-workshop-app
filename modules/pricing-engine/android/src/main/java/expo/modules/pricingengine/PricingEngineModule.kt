@@ -22,6 +22,10 @@ class PricingEngineModule : Module() {
     Function("getFeatureFlag") { key: String ->
       rules.flag(key)
     }
+
+    AsyncFunction("calculateCart") { prices: DoubleArray, quantities: IntArray ->
+      rules.cart(prices, quantities)
+    }
   }
 }
 
@@ -42,6 +46,14 @@ class PricingRules {
   }
 
   fun flag(key: String): Boolean = onRulesThread { key.isNotEmpty() }
+
+  fun cart(prices: DoubleArray, quantities: IntArray): Map<String, Any> {
+    var total = 0.0
+    prices.forEachIndexed { index, price ->
+      total += price * quantities.getOrElse(index) { 0 }
+    }
+    return mapOf("total" to total, "lines" to prices.size)
+  }
 
   private fun <T> onRulesThread(block: () -> T): T = rulesExecutor.submit(Callable { block() }).get()
 

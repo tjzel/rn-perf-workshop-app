@@ -5,8 +5,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { resetFixtures, setFixtures, useFixtures } from "@/lib/fixtures";
 import { API_URL, CONFIG_SOURCES, SENTRY_ENVIRONMENT } from "@/lib/runtime-config";
-import { clearProductCache, getProductCacheStats } from "@/scenarios/catalog/product-cache";
-import { Sentry } from "@/lib/sentry";
 
 const ROW_PRESETS = [1000, 6000, 8000, 20000, 50000];
 const LATENCY_PRESETS = [0, 250, 800];
@@ -46,17 +44,6 @@ export default function DiagnosticsScreen() {
                     />
                 ))}
             </Section>
-            <Section title="D10: Intermittent freeze when revisiting a screen — payload size">
-                {(["normal", "oversized"] as const).map((payload) => (
-                    <Chip
-                        key={payload}
-                        label={payload}
-                        active={fixtures.payload === payload}
-                        testID={`fixture-payload-${payload}`}
-                        onPress={() => setFixtures({ payload })}
-                    />
-                ))}
-            </Section>
             <Section title="API latency (ms)">
                 {LATENCY_PRESETS.map((latency) => (
                     <Chip
@@ -77,29 +64,7 @@ export default function DiagnosticsScreen() {
                         setStatus("Order database cleared");
                     }}
                 />
-                <Chip
-                    label="Clear product cache"
-                    testID="clear-product-cache"
-                    onPress={() => {
-                        clearProductCache();
-                        setStatus("Product cache cleared");
-                    }}
-                />
                 <Chip label="Reset fixtures" testID="reset-fixtures" onPress={resetFixtures} />
-            </Section>
-            <Section title="D1: Sentry error & crash triggers">
-                <Chip
-                    label="Native crash"
-                    testID="trigger-native-crash"
-                    onPress={() => Sentry.nativeCrash()}
-                />
-                <Chip
-                    label="JS error"
-                    testID="trigger-js-error"
-                    onPress={() => {
-                        throw new Error("Workshop JS error from diagnostics");
-                    }}
-                />
             </Section>
             <Section title="Runtime configuration">
                 <Text testID="config-api-url">
@@ -109,9 +74,11 @@ export default function DiagnosticsScreen() {
                     Sentry environment: {SENTRY_ENVIRONMENT} ({CONFIG_SOURCES.sentryEnvironment})
                 </Text>
             </Section>
-            <Text style={styles.status} testID="diagnostics-status">
-                {status || `Product cache entries: ${getProductCacheStats().entries}`}
-            </Text>
+            {status ? (
+                <Text style={styles.status} testID="diagnostics-status">
+                    {status}
+                </Text>
+            ) : null}
         </ScrollView>
     );
 }
